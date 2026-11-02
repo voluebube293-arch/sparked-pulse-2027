@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#071426">
+
+    <title>Administrator | SparkEd Pulse™ 2027</title>
+
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+
+<body class="admin-body">
+
+    <!-- ADMIN TOP HEADER -->
+    <header class="admin-header">
+
+        <a href="index.html" class="brand-lockup">
+            <span class="brand-symbol">S</span>
+            <span class="brand-text">
+                <strong>SPARKED</strong>
+                <b>PULSE<sup>™</sup></b>
+                <small>2027</small>
+            </span>
+        </a>
+
+        <div class="admin-header-center">
+            <span class="admin-indicator"></span>
+            ADMINISTRATOR CONTROL CENTRE
+        </div>
+
+        <div class="admin-header-actions">
+
+            <button type="button" id="refreshAdmin">
+                ↻ Refresh
+            </button>
+
+            <span class="admin-profile" id="adminProfile">
+                ADMIN
+            </span>
+
+            <button type="button" id="adminLogout">
+                Sign out
+            </button>
+
+        </div>
+
+    </header>
+
+
+    <div class="admin-layout">
+
+        <!-- SIDEBAR -->
+        <aside class="admin-sidebar" id="adminSidebar">
+
+            <div class="sidebar-intro">
+                <span class="section-overline">WORKSPACE</span>
+                <h2>Administration</h2>
+                <p>Manage the examination engine.</p>
+            </div>
+
+            <nav class="admin-navigation">
+
+                <span class="admin-nav-heading">OVERVIEW</span>
+
+                <button type="button" class="admin-nav-link active" data-admin-view="overview">
+                    <span>▦</span>
+                    Dashboard
+                </button>
+
+                <span class="admin-nav-heading">CANDIDATES</span>
+
+                <button type="button" class="admin-nav-link" data-admin-view="candidates">
+                    <span>♙</span>
+                    Registered candidates
+                </button>
+
+                <button type="button" class="admin-nav-link" data-admin-view="attempts">
+                    <span>▤</span>
+                    Examination attempts
+                </button>
+
+                <span class="admin-nav-heading">EXAMINATION</span>
+
+                <button type="button" class="admin-nav-link" data-admin-view="questions">
+                    <span>?</span>
+                    Question management
+                </button>
+
+                <button type="button" class="admin-nav-link" data-admin-view="exams">
+                    <span>▣</span>
+                    Examination management
+                </button>
+
+                <span class="admin-nav-heading">RESULTS</span>
+
+                <button type="button" class="admin-nav-link" data-admin-view="results">
+                    <span>◫</span>
+                    Result management
+                </button>
+
+                <button type="button" class="admin-nav-link" data-admin-view="emails">
+                    <span>✉</span>
+                    Email delivery
+                </button>
+
+                <span class="admin-nav-heading">SYSTEM</span>
+
+                <button type="button" class="admin-nav-link" data-admin-view="settings">
+                    <span>⚙</span>
+                    System settings
+                </button>
+
+            </nav>
+
+            <div class="sidebar-footer">
+                <strong>SPARKED PULSE™ 2027</strong>
+                <small>ADMINISTRATION SYSTEM</small>
+                <small>Temporary CBT Engine</small>
+            </div>
+
+        </aside>
+
+
+        <!-- ADMIN MAIN CONTENT -->
+        <main class="admin-main">
+
+            <div class="admin-page-heading">
+
+                <div>
+                    <span class="section-overline">ADMINISTRATOR WORKSPACE</span>
+                    <h1 id="adminPageTitle">Dashboard overview</h1>
+                    <p id="adminPageDescription">
+                        Monitor candidates, examination activity and result processing.
+                    </p>
+                </div>
+
+                <div class="admin-date">
+                    <span>SYSTEM</span>
+                    <strong>2027 CBT ENGINE</strong>
+                </div>
+
+            </div>
+
+
+            <div class="admin-alert" id="adminAlert" role="status" hidden></div>
+
+
+            <!-- OVERVIEW VIEW -->
+            <section class="admin-view active" id="view-overview">
+
+                <div class="admin-statistics-grid">
+
+                    <article class="admin-stat-card">
+                        <span>REGISTERED CANDIDATES</span>
+                        <strong id="statCandidates">—</strong>
+                        <small>Total candidate accounts</small>
+                    </article>
+
+                    <article class="admin-stat-card">
+                        <span>EXAMINATIONS STARTED</span>
+                        <strong id="statStarted">—</strong>
+                        <small>Active and completed attempts</small>
+                    </article>
+
+                    <article class="admin-stat-card">
+                        <span>SUBMISSIONS RECEIVED</span>
+                        <strong id="statSubmissions">—</strong>
+                        <small>Successfully submitted</small>
+                    </article>
+
+                    <article class="admin-stat-card">
+                        <span>PENDING APPROVAL</span>
+                        <strong id="statPending">—</strong>
+                        <small>Results awaiting verification</small>
+                    </article>
+
+                </div>
+
+
+                <div class="admin-content-grid">
+
+                    <section class="admin-panel">
+
+                        <div class="admin-panel-heading">
+                            <div>
+                                <span class="section-overline">EXAMINATION ACTIVITY</span>
+                                <h2>Recent submissions</h2>
+                            </div>
+
+                            <button type="button" data-admin-view-link="attempts">
+                                View all →
+                            </button>
+                        </div>
+
+                        <div class="admin-table-wrapper">
+
+                            <table class="admin-table">
+
+                                <thead>
+                                    <tr>
+                                        <th>Candidate</th>
+                                        <th>Reference</th>
+                                        <th>Submitted</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="recentSubmissions">
+                                    <tr>
+                                        <td colspan="5">Loading examination records...</td>
+                                    </tr>
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </section>
+
+
+                    <section class="admin-panel">
+
+                        <div class="admin-panel-heading">
+                            <div>
+                                <span class="section-overline">QUICK ACTIONS</span>
+                                <h2>Manage your engine</h2>
+                            </div>
+                        </div>
+
+                        <div class="admin-quick-actions">
+
+                            <button type="button" data-admin-view-link="questions">
+                                <span>＋</span>
+                                <div>
+                                    <strong>Manage questions</strong>
+                                    <small>Add and edit examination questions.</small>
+                                </div>
+                            </button>
+
+                            <button type="button" data-admin-view-link="results">
+                                <span>✓</span>
+                                <div>
+                                    <strong>Verify results</strong>
+                                    <small>Review and publish examination results.</small>
+                                </div>
+                            </button>
+
+                            <button type="button" data-admin-view-link="candidates">
+                                <span>♙</span>
+                                <div>
+                                    <strong>View candidates</strong>
+                                    <small>Inspect registered student accounts.</small>
+                                </div>
+                            </button>
+
+                            <button type="button" data-admin-view-link="exams">
+                                <span>PIN</span>
+                                <div>
+                                    <strong>Exam PIN Management</strong>
+                                    <small>Issue, copy, revoke and export candidate credentials.</small>
+                                </div>
+                            </button>
+
+                        </div>
+
+                    </section>
+
+                </div>
+
+            </section>
+
+
+            <!-- CANDIDATES VIEW -->
+            <section class="admin-view" id="view-candidates" hidden>
+
+                <div class="admin-panel">
+
+                    <div class="admin-panel-heading">
+                        <div>
+                            <span class="section-overline">STUDENT MANAGEMENT</span>
+                            <h2>Registered candidates</h2>
+                            <p>View candidate registration information.</p>
+                        </div>
+                    </div>
+
+                    <form id="candidateCreateForm" class="admin-toolbar">
+                        <input type="text" id="newCandidateName" name="fullName" minlength="3" maxlength="100" placeholder="Candidate full name" required>
+                        <input type="email" id="newCandidateEmail" name="email" placeholder="Candidate email address" required>
+                        <button type="submit" class="button button-primary">Create candidate</button>
+                    </form>
+                    <p class="admin-help-text">An invitation will be sent through the configured Supabase Auth email provider.</p>
+
+                    <div class="admin-toolbar">
+
+                        <input
+                            type="search"
+                            id="candidateSearch"
+                            placeholder="Search by name or email..."
+                        >
+
+                        <button type="button" id="exportCandidates">
+                            Export candidates
+                        </button>
+
+                    </div>
+
+                    <div class="admin-table-wrapper">
+
+                        <table class="admin-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Full name</th>
+                                    <th>Candidate number</th>
+                                    <th>Email address</th>
+                                    <th>Phone / WhatsApp</th>
+                                    <th>JAMB year</th>
+                                    <th>Registration date</th>
+                                    <th>Account status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="candidateTableBody">
+                                <tr>
+                                    <td colspan="8">Loading candidates...</td>
+                                </tr>
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- EXAMINATION ATTEMPTS -->
+            <section class="admin-view" id="view-attempts" hidden>
+
+                <div class="admin-panel">
+
+                    <div class="admin-panel-heading">
+                        <div>
+                            <span class="section-overline">EXAMINATION RECORDS</span>
+                            <h2>Examination attempts</h2>
+                            <p>Inspect candidate examination activity and submissions.</p>
+                        </div>
+                    </div>
+
+                    <div class="admin-toolbar">
+
+                        <input
+                            type="search"
+                            id="attemptSearch"
+                            placeholder="Search candidate or reference..."
+                        >
+
+                        <select id="attemptStatusFilter">
+                            <option value="">All statuses</option>
+                            <option value="in_progress">In progress</option>
+                            <option value="submitted">Submitted</option>
+                        </select>
+
+                    </div>
+
+                    <div class="admin-table-wrapper">
+
+                        <table class="admin-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Candidate</th>
+                                    <th>Reference</th>
+                                    <th>Start time</th>
+                                    <th>Submission time</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="attemptTableBody">
+                                <tr>
+                                    <td colspan="6">Loading examination attempts...</td>
+                                </tr>
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- QUESTION MANAGEMENT -->
+            <section class="admin-view" id="view-questions" hidden>
+
+                <div class="admin-panel">
+
+                    <div class="admin-panel-heading">
+                        <div>
+                            <span class="section-overline">QUESTION BANK</span>
+                            <h2>Question management</h2>
+                            <p>Manage questions, options, passages and diagrams.</p>
+                        </div>
+
+                        <button type="button" class="button button-primary" id="addQuestionButton">
+                            + Add question
+                        </button>
+
+                    </div>
+
+
+                    <div class="question-management-controls">
+
+                        <div class="form-group">
+                            <label for="questionSubjectFilter">Subject</label>
+
+                            <select id="questionSubjectFilter">
+                                <option value="english">English Language</option>
+                                <option value="biology">Biology</option>
+                                <option value="chemistry">Chemistry</option>
+                                <option value="physics">Physics</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="questionTypeFilter">Question type</label>
+
+                            <select id="questionTypeFilter">
+                                <option value="">All question types</option>
+                                <option value="multiple_choice">Multiple choice</option>
+                                <option value="passage">Passage-based</option>
+                                <option value="image">Image-based</option>
+                                <option value="diagram">Diagram-based</option>
+                                <option value="table">Table-based</option>
+                                <option value="calculation">Calculation</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="questionTopicFilter">Topic</label>
+                            <input type="search" id="questionTopicFilter" placeholder="Filter by topic...">
+                        </div>
+
+                    </div>
+
+                    <section class="question-import-panel" aria-labelledby="questionImportTitle">
+                        <div class="admin-panel-heading">
+                            <div>
+                                <span class="section-overline">BULK QUESTION ENTRY</span>
+                                <h3 id="questionImportTitle">Import questions as drafts</h3>
+                                <p>Paste CSV/JSON or upload CSV, JSON, or XLSX. Embedded spreadsheet images are not imported.</p>
+                            </div>
+                            <button type="button" class="button button-outline" id="downloadQuestionTemplate">Download CSV template</button>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="questionImportFile">Question file</label>
+                                <input type="file" id="questionImportFile" accept=".csv,.json,.xlsx">
+                            </div>
+                            <div class="form-group">
+                                <label for="questionImportImages">Question images (optional)</label>
+                                <input type="file" id="questionImportImages" accept="image/png,image/jpeg,image/webp,image/svg+xml" multiple>
+                                <small>Name each image with its question number, for example <code>12.png</code> or <code>Q12.png</code>. Images upload only when valid drafts are committed.</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="bulkImportExam">Assign draft questions to an examination (optional)</label>
+                                <select id="bulkImportExam"><option value="">Do not assign yet</option></select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="questionImportText">Or paste CSV or JSON</label>
+                            <textarea id="questionImportText" rows="7" placeholder='CSV headers: subject,topic,question,optionA,optionB,optionC,optionD,correctAnswer,explanation,marks,difficulty,type,passage,tableData'></textarea>
+                        </div>
+                        <div class="editor-actions">
+                            <button type="button" class="button button-outline" id="previewQuestionImport">Preview import</button>
+                            <button type="button" class="button button-primary" id="commitQuestionImport" disabled>Save valid questions as drafts</button>
+                        </div>
+                        <p id="questionImportStatus" class="admin-help-text" role="status" aria-live="polite"></p>
+                        <div id="questionImportPreview" class="question-import-preview"></div>
+                    </section>
+
+                    <section class="question-set-panel" aria-labelledby="questionSetTitle">
+                        <div class="admin-panel-heading">
+                            <div>
+                                <span class="section-overline">DIRECT QUESTION SET ENTRY</span>
+                                <h3 id="questionSetTitle">Build a subject set in one session</h3>
+                                <p>Add structured question cards, preview the set, and save valid entries as drafts. Image files are mapped to their question card.</p>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="questionSetSubject">Subject</label>
+                                <select id="questionSetSubject">
+                                    <option value="english">English Language</option>
+                                    <option value="biology">Biology</option>
+                                    <option value="chemistry">Chemistry</option>
+                                    <option value="physics">Physics</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="questionSetExam">Assign to examination (optional)</label>
+                                <select id="questionSetExam"><option value="">Save to question bank only</option></select>
+                            </div>
+                        </div>
+                        <div id="questionSetRows" class="question-set-rows"></div>
+                        <div class="editor-actions">
+                            <button type="button" class="button button-outline" id="addQuestionSetRow">+ Add another question</button>
+                            <button type="button" class="button button-outline" id="previewQuestionSet">Preview subject set</button>
+                            <button type="button" class="button button-primary" id="saveQuestionSet">Save valid questions as drafts</button>
+                        </div>
+                        <p id="questionSetStatus" class="admin-help-text" role="status" aria-live="polite"></p>
+                        <div id="questionSetPreview" class="question-set-preview" hidden></div>
+                    </section>
+
+                    <div class="question-editor" id="questionEditor" hidden>
+
+                        <div class="editor-heading">
+                            <h3 id="questionEditorTitle">Add examination question</h3>
+
+                            <button type="button" id="closeQuestionEditor">
+                                ×
+                            </button>
+                        </div>
+
+                        <form id="questionForm">
+
+                            <input type="hidden" id="questionId">
+
+                            <div class="form-row">
+
+                                <div class="form-group">
+                                    <label for="editorSubject">Subject</label>
+
+                                    <select id="editorSubject" required>
+                                        <option value="english">English Language</option>
+                                        <option value="biology">Biology</option>
+                                        <option value="chemistry">Chemistry</option>
+                                        <option value="physics">Physics</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="editorType">Question format</label>
+
+                                    <select id="editorType" required>
+                                        <option value="multiple_choice">Multiple choice</option>
+                                        <option value="passage">Passage-based</option>
+                                        <option value="image">Image-based</option>
+                                        <option value="diagram">Diagram-based</option>
+                                        <option value="table">Table-based</option>
+                                        <option value="calculation">Calculation</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="editorDifficulty">Difficulty</label>
+                                    <select id="editorDifficulty">
+                                        <option value="unspecified">Unspecified</option>
+                                        <option value="easy">Easy</option>
+                                        <option value="medium">Medium</option>
+                                        <option value="hard">Hard</option>
+                                    </select>
+                                </div>
+
+                            </div>
+
+
+                            <div class="form-group" id="passageEditorGroup" hidden>
+                                <label for="editorPassage">Passage</label>
+
+                                <textarea
+                                    id="editorPassage"
+                                    rows="7"
+                                    placeholder="Enter the comprehension passage..."
+                                ></textarea>
+
+                                <small>
+                                    Passage-based questions can share
+                                    one passage using a common passage ID.
+                                </small>
+                                <label for="editorPassageInstructions">Passage instructions</label>
+                                <textarea id="editorPassageInstructions" rows="3" maxlength="12000" placeholder="Preserved instructions shown with the shared passage..."></textarea>
+                            </div>
+
+
+                            <div class="form-group">
+                                <label for="editorQuestion">Question text</label>
+
+                                <textarea
+                                    id="editorQuestion"
+                                    rows="5"
+                                    placeholder="Enter the examination question..."
+                                    required
+                                ></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="editorQuestionInstruction">Question-specific instructions</label>
+                                <textarea id="editorQuestionInstruction" rows="3" maxlength="12000" placeholder="Preserved instructions shown with this question..."></textarea>
+                            </div>
+
+                            <div class="form-row">
+
+                                <div class="form-group">
+                                    <label for="editorQuestionNumber">Question number (optional)</label>
+                                    <input type="number" id="editorQuestionNumber" min="1" max="1000" step="1">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="editorTopic">Topic classification</label>
+                                    <input
+                                        type="text"
+                                        id="editorTopic"
+                                        maxlength="120"
+                                        placeholder="e.g. Cell biology or mechanics"
+                                    >
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="editorTableData">Question table data (optional JSON)</label>
+                                    <textarea
+                                        id="editorTableData"
+                                        rows="3"
+                                        placeholder='{"headers":["Item","Value"],"rows":[["A","10"]]}'
+                                    ></textarea>
+                                </div>
+
+                            </div>
+
+
+                            <div class="form-group">
+                                <label for="editorImage">Question image or diagram</label>
+
+                                <input
+                                    type="file"
+                                    id="editorImage"
+                                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                >
+
+                                <small>
+                                    Image files are uploaded to secure
+                                    storage. Only approved image formats
+                                    will be accepted.
+                                </small>
+
+                            </div>
+
+                            <div class="form-group">
+                                <label for="editorImageCaption">Image description (optional)</label>
+                                <input
+                                    type="text"
+                                    id="editorImageCaption"
+                                    maxlength="240"
+                                    placeholder="Describe the image for candidates"
+                                >
+                            </div>
+
+
+                            <div class="form-row">
+
+                                <div class="form-group">
+                                    <label for="editorOptionA">Option A</label>
+                                    <textarea id="editorOptionA" rows="2" required></textarea>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="editorOptionB">Option B</label>
+                                    <textarea id="editorOptionB" rows="2" required></textarea>
+                                </div>
+
+                            </div>
+
+                            <div class="form-row">
+
+                                <div class="form-group">
+                                    <label for="editorOptionC">Option C</label>
+                                    <textarea id="editorOptionC" rows="2" required></textarea>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="editorOptionD">Option D</label>
+                                    <textarea id="editorOptionD" rows="2" required></textarea>
+                                </div>
+
+                            </div>
+
+
+                            <div class="form-row">
+
+                                <div class="form-group">
+                                    <label for="editorCorrectAnswer">Correct answer</label>
+
+                                    <select id="editorCorrectAnswer" required>
+                                        <option value="">Select answer</option>
+                                        <option value="A">A</option>
+                                        <option value="B">B</option>
+                                        <option value="C">C</option>
+                                        <option value="D">D</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="editorMarks">Marks</label>
+
+                                    <input
+                                        type="number"
+                                        id="editorMarks"
+                                        value="1"
+                                        min="1"
+                                        max="10"
+                                        required
+                                    >
+                                </div>
+
+                            </div>
+
+
+                            <div class="form-group">
+                                <label for="editorExplanation">Answer explanation</label>
+
+                                <textarea
+                                    id="editorExplanation"
+                                    rows="4"
+                                    placeholder="Explain why the selected answer is correct..."
+                                ></textarea>
+                            </div>
+
+
+                            <div class="form-checkbox">
+                                <input type="checkbox" id="editorPublished">
+
+                                <label for="editorPublished">
+                                    Make this question available in the examination bank.
+                                </label>
+                            </div>
+
+
+                            <div class="editor-actions">
+
+                                <button type="button" class="button button-outline" id="cancelQuestionEditor">
+                                    Cancel
+                                </button>
+
+                                <button type="submit" class="button button-primary">
+                                    Save question
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </div>
+
+
+                    <div class="admin-table-wrapper">
+
+                        <table class="admin-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Question #</th>
+                                    <th>Question ID</th>
+                                    <th>Subject</th>
+                                    <th>Question preview</th>
+                                    <th>Format</th>
+                                    <th>Difficulty</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="questionTableBody">
+                                <tr>
+                                    <td colspan="8">Loading question bank...</td>
+                                </tr>
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- EXAMINATION SETTINGS -->
+            <section class="admin-view" id="view-exams" hidden>
+
+                <div class="admin-panel">
+
+                    <div class="admin-panel-heading">
+                        <div>
+                            <span class="section-overline">SCHEDULED EXAMINATIONS</span>
+                            <h2>Examination management</h2>
+                            <p>Create schedules, select eligible candidates, and control publication.</p>
+                        </div>
+                    </div>
+
+                    <form id="examScheduleForm">
+                        <input type="hidden" id="scheduledExamId">
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="scheduledExamName">Examination name</label>
+                                <input type="text" id="scheduledExamName" maxlength="160" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="scheduledExamDuration">Duration in minutes</label>
+                                <input type="number" id="scheduledExamDuration" min="1" max="600" value="120" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="scheduledExamDescription">Description</label>
+                            <textarea id="scheduledExamDescription" rows="2" maxlength="5000"></textarea>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="scheduledExamVenue">Examination venue</label>
+                                <input type="text" id="scheduledExamVenue" maxlength="240" value="Online examination">
+                            </div>
+                            <fieldset class="form-group">
+                                <legend>Check-in and security rules</legend>
+                                <div class="form-checkbox">
+                                    <input type="checkbox" id="scheduledExamCheckinRequired" checked>
+                                    <label for="scheduledExamCheckinRequired">Require candidate check-in and instruction acknowledgement</label>
+                                </div>
+                                <div class="form-checkbox">
+                                    <input type="checkbox" id="scheduledExamFullscreenRequired">
+                                    <label for="scheduledExamFullscreenRequired">Request full-screen mode for this examination</label>
+                                </div>
+                                <div class="form-checkbox">
+                                    <input type="checkbox" id="scheduledExamTabWarning" checked>
+                                    <label for="scheduledExamTabWarning">Record tab visibility interruptions as review events</label>
+                                </div>
+                            </fieldset>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="scheduledExamStartsAt">Start date and time (your local timezone)</label>
+                                <input type="datetime-local" id="scheduledExamStartsAt" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="scheduledExamClosesAt">Closing date and time (your local timezone)</label>
+                                <input type="datetime-local" id="scheduledExamClosesAt" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="scheduledExamQuestionCount">Number of questions</label>
+                                <input type="number" id="scheduledExamQuestionCount" min="1" max="1000" value="40" readonly required>
+                            </div>
+                            <fieldset class="form-group">
+                                <legend>Subjects</legend>
+                                <div class="scheduled-subject-row"><input type="checkbox" name="scheduledSubject" value="english" checked><label for="countEnglish">English Language</label><input type="number" id="countEnglish" data-subject-count="english" min="1" max="1000" value="10" aria-label="English question count"></div>
+                                <div class="scheduled-subject-row"><input type="checkbox" name="scheduledSubject" value="biology" checked><label for="countBiology">Biology</label><input type="number" id="countBiology" data-subject-count="biology" min="1" max="1000" value="10" aria-label="Biology question count"></div>
+                                <div class="scheduled-subject-row"><input type="checkbox" name="scheduledSubject" value="chemistry" checked><label for="countChemistry">Chemistry</label><input type="number" id="countChemistry" data-subject-count="chemistry" min="1" max="1000" value="10" aria-label="Chemistry question count"></div>
+                                <div class="scheduled-subject-row"><input type="checkbox" name="scheduledSubject" value="physics" checked><label for="countPhysics">Physics</label><input type="number" id="countPhysics" data-subject-count="physics" min="1" max="1000" value="10" aria-label="Physics question count"></div>
+                            </fieldset>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="scheduledExamQuestions">Question assembly (optional)</label>
+                            <div class="question-order-actions">
+                                <button type="button" class="button button-outline" id="moveScheduledQuestionUp">Move selected up</button>
+                                <button type="button" class="button button-outline" id="moveScheduledQuestionDown">Move selected down</button>
+                            </div>
+                            <select id="scheduledExamQuestions" multiple size="8"></select>
+                            <small>Selected questions are saved in the order shown. Use the move buttons to adjust order. Leave empty to preserve the current assignments or use automatic assembly.</small>
+                            <button type="button" class="button button-outline" id="previewScheduledExam">Preview examination paper</button>
+                            <div id="scheduledExamPreview" class="scheduled-exam-preview" hidden></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="scheduledExamInstructions">Candidate instructions</label>
+                            <textarea id="scheduledExamInstructions" rows="4" maxlength="12000"></textarea>
+                        </div>
+
+                        <details class="exam-subject-rules">
+                            <summary>Subject instructions, time and marking rules</summary>
+                            <div class="form-row">
+                                <fieldset class="form-group">
+                                    <legend>English Language</legend>
+                                    <label for="subjectInstructionsEnglish">Subject instructions</label>
+                                    <textarea id="subjectInstructionsEnglish" data-subject-instructions="english" rows="3" maxlength="12000"></textarea>
+                                    <label for="subjectTimeEnglish">Time allocation (minutes, optional)</label>
+                                    <input id="subjectTimeEnglish" data-subject-time="english" type="number" min="1" max="600">
+                                    <label for="subjectNegativeEnglish">Deduction per incorrect answer (0 = none)</label>
+                                    <input id="subjectNegativeEnglish" data-subject-negative="english" type="number" min="0" step="0.01" value="0">
+                                </fieldset>
+                                <fieldset class="form-group">
+                                    <legend>Biology</legend>
+                                    <label for="subjectInstructionsBiology">Subject instructions</label>
+                                    <textarea id="subjectInstructionsBiology" data-subject-instructions="biology" rows="3" maxlength="12000"></textarea>
+                                    <label for="subjectTimeBiology">Time allocation (minutes, optional)</label>
+                                    <input id="subjectTimeBiology" data-subject-time="biology" type="number" min="1" max="600">
+                                    <label for="subjectNegativeBiology">Deduction per incorrect answer (0 = none)</label>
+                                    <input id="subjectNegativeBiology" data-subject-negative="biology" type="number" min="0" step="0.01" value="0">
+                                </fieldset>
+                                <fieldset class="form-group">
+                                    <legend>Chemistry</legend>
+                                    <label for="subjectInstructionsChemistry">Subject instructions</label>
+                                    <textarea id="subjectInstructionsChemistry" data-subject-instructions="chemistry" rows="3" maxlength="12000"></textarea>
+                                    <label for="subjectTimeChemistry">Time allocation (minutes, optional)</label>
+                                    <input id="subjectTimeChemistry" data-subject-time="chemistry" type="number" min="1" max="600">
+                                    <label for="subjectNegativeChemistry">Deduction per incorrect answer (0 = none)</label>
+                                    <input id="subjectNegativeChemistry" data-subject-negative="chemistry" type="number" min="0" step="0.01" value="0">
+                                </fieldset>
+                                <fieldset class="form-group">
+                                    <legend>Physics</legend>
+                                    <label for="subjectInstructionsPhysics">Subject instructions</label>
+                                    <textarea id="subjectInstructionsPhysics" data-subject-instructions="physics" rows="3" maxlength="12000"></textarea>
+                                    <label for="subjectTimePhysics">Time allocation (minutes, optional)</label>
+                                    <input id="subjectTimePhysics" data-subject-time="physics" type="number" min="1" max="600">
+                                    <label for="subjectNegativePhysics">Deduction per incorrect answer (0 = none)</label>
+                                    <input id="subjectNegativePhysics" data-subject-negative="physics" type="number" min="0" step="0.01" value="0">
+                                </fieldset>
+                            </div>
+                        </details>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="scheduledExamCandidates">Eligible individual candidates</label>
+                                <select id="scheduledExamCandidates" multiple size="6"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="scheduledExamCohorts">Eligible cohorts</label>
+                                <select id="scheduledExamCohorts" multiple size="6"></select>
+                            </div>
+                        </div>
+
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="scheduledExamCalculator">
+                            <label for="scheduledExamCalculator">Allow calculator access for this examination.</label>
+                        </div>
+                        <div class="form-row" id="calculatorRulesGroup" hidden>
+                            <div class="form-group">
+                                <label for="scheduledExamCalculatorType">Calculator type</label>
+                                <select id="scheduledExamCalculatorType">
+                                    <option value="basic">Basic</option>
+                                    <option value="scientific">Scientific</option>
+                                </select>
+                            </div>
+                            <fieldset class="form-group">
+                                <legend>Permitted scientific functions</legend>
+                                <div class="calculator-function-options">
+                                    <label><input type="checkbox" data-calculator-function-choice="percent" checked> Percentage</label>
+                                    <label><input type="checkbox" data-calculator-function-choice="square_root" checked> Square root</label>
+                                    <label><input type="checkbox" data-calculator-function-choice="powers" checked> Powers</label>
+                                    <label><input type="checkbox" data-calculator-function-choice="trigonometry" checked> Sine, cosine, tangent</label>
+                                    <label><input type="checkbox" data-calculator-function-choice="inverse_trigonometry" checked> Inverse trigonometry</label>
+                                    <label><input type="checkbox" data-calculator-function-choice="logarithms" checked> Logarithms and natural logarithms</label>
+                                    <label><input type="checkbox" data-calculator-function-choice="constants" checked> π and e</label>
+                                    <label><input type="checkbox" data-calculator-function-choice="memory" checked> Memory controls</label>
+                                </div>
+                            </fieldset>
+                        </div>
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="scheduledExamRandomizeQuestions">
+                            <label for="scheduledExamRandomizeQuestions">Randomize question order.</label>
+                        </div>
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="scheduledExamRandomizeOptions">
+                            <label for="scheduledExamRandomizeOptions">Randomize answer-option order.</label>
+                        </div>
+
+                        <div class="editor-actions">
+                            <button type="button" class="button button-outline" id="cancelScheduledExamEdit" hidden>Cancel edit</button>
+                            <button type="submit" class="button button-outline" data-schedule-status="draft">Save draft</button>
+                            <button type="submit" class="button button-primary" data-schedule-status="scheduled">Save as scheduled</button>
+                        </div>
+                    </form>
+
+                    <div class="admin-table-wrapper">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Examination</th>
+                                    <th>Window</th>
+                                    <th>Subjects</th>
+                                    <th>Eligible</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scheduledExamTableBody">
+                                <tr><td colspan="6">Loading examinations...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <section class="credential-management-panel" id="examCredentialPanel" hidden>
+                        <div class="admin-panel-heading">
+                            <div>
+                                <span class="section-overline">EXAM PIN MANAGEMENT</span>
+                                <h3 id="credentialExamTitle">Candidate access credentials</h3>
+                                <p>PINs appear only in this browser session. Exported PINs are blank unless generated in this session; generating credentials does not send email.</p>
+                            </div>
+                            <button type="button" id="closeCredentialPanel">Close</button>
+                        </div>
+                        <input type="hidden" id="credentialExamId">
+                        <div class="admin-toolbar">
+                            <select id="credentialCandidateSelect" multiple size="6" aria-label="Select candidates for credentials"></select>
+                            <label class="credential-expiry-field" for="credentialValidUntil">Optional credential expiry
+                                <input type="datetime-local" id="credentialValidUntil">
+                            </label>
+                        </div>
+                        <div class="editor-actions">
+                            <button type="button" class="button button-outline" id="generateCredentialsButton">Generate for selected</button>
+                            <button type="button" class="button button-outline" id="sendCredentialsButton">Email selected credentials</button>
+                            <button type="button" class="button button-outline" id="exportCredentialsButton">Export visible access register</button>
+                        </div>
+                        <div class="admin-table-wrapper">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th><input type="checkbox" id="selectAllCredentials" aria-label="Select all credentials"></th>
+                                        <th>Candidate</th>
+                                        <th>Candidate ID</th>
+                                        <th>Examination number</th>
+                                        <th>PIN</th>
+                                        <th>Validity</th>
+                                        <th>Use status</th>
+                                        <th>Check-in</th>
+                                        <th>Email</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="examCredentialTableBody"><tr><td colspan="10">Select an examination to manage credentials.</td></tr></tbody>
+                            </table>
+                        </div>
+                        <p id="credentialEmailStatus" class="admin-help-text" role="status" aria-live="polite"></p>
+                        <div class="editor-actions">
+                            <button type="button" class="button button-outline" id="loadExamSecurityLog">View check-in and security log</button>
+                        </div>
+                        <div class="admin-table-wrapper" id="examSecurityLogPanel" hidden>
+                            <table class="admin-table">
+                                <thead><tr><th>Candidate</th><th>Event</th><th>Details</th><th>Time</th></tr></thead>
+                                <tbody id="examSecurityLogBody"><tr><td colspan="4">No security events loaded.</td></tr></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="admin-panel">
+                    <div class="admin-panel-heading">
+                        <div>
+                            <span class="section-overline">CANDIDATE GROUPS</span>
+                            <h2>Cohort management</h2>
+                            <p>Create a cohort and assign its candidate members.</p>
+                        </div>
+                    </div>
+                    <form id="cohortForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="cohortName">Cohort name</label>
+                                <input type="text" id="cohortName" maxlength="120" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="cohortDescription">Description</label>
+                                <input type="text" id="cohortDescription" maxlength="1000">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="cohortCandidates">Candidate members</label>
+                            <select id="cohortCandidates" multiple size="6"></select>
+                        </div>
+                        <button type="submit" class="button button-outline">Create cohort</button>
+                    </form>
+                    <div class="admin-table-wrapper">
+                        <table class="admin-table">
+                            <thead><tr><th>Cohort</th><th>Members</th></tr></thead>
+                            <tbody id="cohortTableBody"><tr><td colspan="2">Loading cohorts...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="admin-panel">
+
+                    <div class="admin-panel-heading">
+                        <div>
+                            <span class="section-overline">EXAMINATION CONFIGURATION</span>
+                            <h2>Examination settings</h2>
+                        </div>
+                    </div>
+
+                    <form id="examSettingsForm">
+
+                        <div class="form-row">
+
+                            <div class="form-group">
+                                <label for="examName">Examination name</label>
+                                <input type="text" id="examName" value="SparkEd Pulse 2027 CBT Examination">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="examYear">JAMB year</label>
+                                <input type="number" id="examYear" value="2027" readonly>
+                            </div>
+
+                        </div>
+
+                        <div class="form-row">
+
+                            <div class="form-group">
+                                <label for="examDuration">Duration in minutes</label>
+                                <input type="number" id="examDuration" value="120" min="120" max="120" readonly>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="examTotalQuestions">Total question limit</label>
+                                <input type="number" id="examTotalQuestions" min="1" placeholder="Set from question bank">
+                            </div>
+
+                        </div>
+
+                        <div class="form-group">
+                            <label for="examAccessPin">Examination PIN management</label>
+                            <p>
+                                Examination access credentials must be
+                                generated and securely stored by the backend.
+                                Do not expose PINs in public page code.
+                            </p>
+                            <button type="button" id="generateExamPin">
+                                Generate examination PIN
+                            </button>
+                            <span id="examPinStatus">No PIN generated in this session.</span>
+                        </div>
+
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="randomizeQuestions">
+                            <label for="randomizeQuestions">Randomize question order.</label>
+                        </div>
+
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="randomizeOptions">
+                            <label for="randomizeOptions">Randomize answer option order.</label>
+                        </div>
+
+                        <div class="form-checkbox">
+                            <input type="checkbox" id="enableReview">
+                            <label for="enableReview">Allow answer review after result publication.</label>
+                        </div>
+
+                        <button type="submit" class="button button-primary">
+                            Save examination settings
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </section>
+
+
+            <!-- RESULT MANAGEMENT -->
+            <section class="admin-view" id="view-results" hidden>
+
+                <div class="admin-panel">
+
+                    <div class="admin-panel-heading">
+                        <div>
+                            <span class="section-overline">RESULT VERIFICATION</span>
+                            <h2>Result management</h2>
+                            <p>
+                                Inspect, verify and publish candidate examination results.
+                            </p>
+                        </div>
+                    </div>
+
+
+                    <div class="admin-toolbar">
+
+                        <input
+                            type="search"
+                            id="resultSearch"
+                            placeholder="Search candidate or reference..."
+                        >
+
+                        <select id="resultStatusFilter">
+                            <option value="">All results</option>
+                            <option value="pending">Pending review</option>
+                            <option value="reviewed">Reviewed</option>
+                            <option value="approved">Approved</option>
+                            <option value="published">Published</option>
+                        </select>
+
+                    </div>
+
+
+                    <div class="admin-table-wrapper">
+
+                        <table class="admin-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Candidate</th>
+                                    <th>English</th>
+                                    <th>Biology</th>
+                                    <th>Chemistry</th>
+                                    <th>Physics</th>
+                                    <th>Aggregate</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="resultTableBody">
+                                <tr>
+                                    <td colspan="8">Loading results...</td>
+                                </tr>
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+
+                    <!-- RESULT DETAIL -->
+                    <section class="result-detail-panel" id="resultDetailPanel" hidden>
+
+                        <div class="admin-panel-heading">
+                            <div>
+                                <span class="section-overline">CANDIDATE RESULT</span>
+                                <h3 id="resultCandidateName">Candidate</h3>
+                                <p id="resultCandidateEmail"></p>
+                            </div>
+
+                            <button type="button" id="closeResultDetail">
+                                Close
+                            </button>
+                        </div>
+
+
+                        <div class="result-subject-scores">
+
+                            <div>
+                                <span>ENGLISH</span>
+                                <strong id="resultEnglish">—</strong>
+                            </div>
+
+                            <div>
+                                <span>BIOLOGY</span>
+                                <strong id="resultBiology">—</strong>
+                            </div>
+
+                            <div>
+                                <span>CHEMISTRY</span>
+                                <strong id="resultChemistry">—</strong>
+                            </div>
+
+                            <div>
+                                <span>PHYSICS</span>
+                                <strong id="resultPhysics">—</strong>
+                            </div>
+
+                            <div>
+                                <span>AGGREGATE</span>
+                                <strong id="resultAggregate">—</strong>
+                            </div>
+
+                        </div>
+
+
+                        <div class="form-group">
+                            <label for="adminReviewNotes">Administrator review notes</label>
+
+                            <textarea
+                                id="adminReviewNotes"
+                                rows="4"
+                                placeholder="Enter any verification notes..."
+                            ></textarea>
+                        </div>
+
+
+                        <div class="result-admin-actions">
+
+                            <button type="button" class="button button-outline" id="markResultReviewed">
+                                Mark as reviewed
+                            </button>
+
+                            <button type="button" class="button button-primary" id="approveResult">
+                                Approve result
+                            </button>
+
+                            <button type="button" class="button button-submit" id="publishResult">
+                                Publish and email result
+                            </button>
+
+                        </div>
+
+                        <p class="admin-warning">
+                            Publishing is a final action. Confirm that
+                            the candidate, scores and email address
+                            are correct before publication.
+                        </p>
+
+                    </section>
+
+                </div>
+
+            </section>
+
+
+            <!-- EMAIL DELIVERY -->
+            <section class="admin-view" id="view-emails" hidden>
+
+                <div class="admin-panel">
+
+                    <div class="admin-panel-heading">
+                        <div>
+                            <span class="section-overline">ADMINISTRATOR COMMUNICATIONS</span>
+                            <h2>Email centre</h2>
+                            <p>
+                                Compose secure email messages and review provider delivery activity.
+                            </p>
+                        </div>
+                    </div>
+
+                    <section class="admin-email-composer" aria-labelledby="adminEmailComposerTitle">
+                        <h3 id="adminEmailComposerTitle">Compose email</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="adminEmailRecipient">Manual recipient (optional)</label>
+                                <input type="email" id="adminEmailRecipient" maxlength="254" placeholder="candidate@example.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="emailCandidateRecipients">Existing candidates (select multiple)</label>
+                                <select id="emailCandidateRecipients" multiple size="5"></select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="adminEmailSubject">Subject</label>
+                            <input type="text" id="adminEmailSubject" maxlength="200" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email body</label>
+                            <div class="email-format-toolbar" role="toolbar" aria-label="Email formatting">
+                                <button type="button" data-email-format="bold" aria-label="Bold"><strong>B</strong></button>
+                                <button type="button" data-email-format="italic" aria-label="Italic"><em>I</em></button>
+                                <button type="button" data-email-format="underline" aria-label="Underline"><u>U</u></button>
+                                <button type="button" data-email-format="insertUnorderedList" aria-label="Bulleted list">• List</button>
+                                <button type="button" data-email-format="insertOrderedList" aria-label="Numbered list">1. List</button>
+                            </div>
+                            <div id="emailBodyText" class="email-body-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Email message body"></div>
+                            <small>Only basic formatting is retained. Links, images and embedded scripts are removed when sending.</small>
+                        </div>
+                        <div class="editor-actions">
+                            <button type="button" class="button button-outline" id="previewAdminEmail">Preview email</button>
+                            <button type="button" class="button button-primary" id="sendAdminEmail">Send email</button>
+                        </div>
+                        <p id="adminEmailSendStatus" class="admin-help-text" role="status" aria-live="polite"></p>
+                        <div id="emailPreviewPanel" class="email-preview-panel" hidden>
+                            <h4>Preview</h4>
+                            <strong id="emailPreviewSubject"></strong>
+                            <div id="emailPreviewContent"></div>
+                        </div>
+                    </section>
+
+                    <h3>Email activity log</h3>
+                    <div class="admin-toolbar">
+
+                        <input
+                            type="search"
+                            id="emailSearch"
+                            placeholder="Search recipient email..."
+                        >
+
+                        <select id="emailStatusFilter">
+                            <option value="">All delivery statuses</option>
+                            <option value="sent">Accepted by provider</option>
+                            <option value="delivered">Delivered</option>
+                            <option value="failed">Failed</option>
+                            <option value="pending">Pending</option>
+                        </select>
+
+                    </div>
+
+                    <div class="admin-table-wrapper">
+
+                        <table class="admin-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Candidate</th>
+                                    <th>Recipient email</th>
+                                    <th>Email type</th>
+                                    <th>Subject</th>
+                                    <th>Sent date</th>
+                                    <th>Status</th>
+                                    <th>Reference</th>
+                                    <th>Failure details</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="emailTableBody">
+                                <tr>
+                                    <td colspan="9">Loading email records...</td>
+                                </tr>
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- SYSTEM SETTINGS -->
+            <section class="admin-view" id="view-settings" hidden>
+
+                <div class="admin-panel">
+
+                    <div class="admin-panel-heading">
+                        <div>
+                            <span class="section-overline">SYSTEM CONFIGURATION</span>
+                            <h2>Administrator settings</h2>
+                            <p>Manage your administrator profile and platform preferences.</p>
+                        </div>
+                    </div>
+
+                    <form id="adminSettingsForm">
+
+                        <div class="form-group">
+                            <label for="adminDisplayName">Administrator display name</label>
+                            <input type="text" id="adminDisplayName" readonly>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="adminEmail">Administrator email</label>
+                            <input type="email" id="adminEmail" readonly>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Result approval policy</label>
+                            <p>
+                                Results require administrator approval
+                                before publication and candidate access.
+                            </p>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Administrator access</label>
+                            <p>Sign in with this account's email and password. The examination PIN is only for candidate exam access.</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Examination duration</label>
+                            <strong>120 minutes</strong>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Examination subjects</label>
+                            <strong>English, Biology, Chemistry and Physics</strong>
+                        </div>
+
+                        <p class="admin-warning">
+                            Secret keys, database credentials and email API
+                            keys must be configured in Netlify environment
+                            variables, never in this page.
+                        </p>
+
+                    </form>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+
+    <!-- ADMIN CONFIRMATION MODAL -->
+    <div class="modal-overlay" id="adminConfirmModal" hidden>
+
+        <div class="confirmation-modal">
+
+            <span class="section-overline">ADMINISTRATOR CONFIRMATION</span>
+
+            <h2 id="adminConfirmTitle">Confirm this action</h2>
+
+            <p id="adminConfirmMessage">
+                Please confirm that you want to proceed.
+            </p>
+
+            <div class="modal-actions">
+
+                <button type="button" class="button button-outline" id="cancelAdminAction">
+                    Cancel
+                </button>
+
+                <button type="button" class="button button-primary" id="confirmAdminAction">
+                    Confirm
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <footer class="admin-footer">
+        <span>SPARKED PULSE™ 2027</span>
+        <span>ADMINISTRATOR CONTROL CENTRE</span>
+        <span>SECURE ACCESS REQUIRED</span>
+    </footer>
+
+
+    <script src="js/api.js" defer></script>
+    <script src="js/admin.js" defer></script>
+
+</body>
+</html>
