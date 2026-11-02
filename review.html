@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#071426">
+
+    <title>Answer Review | SparkEd Pulse™ 2027</title>
+
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/review.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head>
+
+<body class="review-body">
+
+    <header class="review-header">
+
+        <a href="index.html" class="brand-lockup">
+            <span class="brand-symbol">S</span>
+            <span class="brand-text">
+                <strong>SPARKED</strong>
+                <b>PULSE<sup>™</sup></b>
+                <small>2027</small>
+            </span>
+        </a>
+
+        <div class="review-header-label">
+            EXAMINATION ANSWER REVIEW
+        </div>
+
+        <a href="index.html" class="header-login">
+            Home
+        </a>
+
+    </header>
+
+
+    <main class="review-container">
+
+        <!-- LOCKED REVIEW STATE -->
+        <section class="review-locked-panel" id="reviewLockedPanel" hidden>
+
+            <div class="locked-icon">🔒</div>
+
+            <span class="section-overline">ANSWER REVIEW NOT YET AVAILABLE</span>
+
+            <h1>Your examination review is currently locked.</h1>
+
+            <p>
+                Your answers and corrections will become available
+                after your examination result has been verified
+                and officially published.
+            </p>
+
+            <div class="locked-information">
+                <span>EXAMINATION STATUS</span>
+                <strong id="lockedStatus">Awaiting result publication</strong>
+            </div>
+
+            <a href="submitted.html" class="button button-outline">
+                Return to submission information
+            </a>
+
+        </section>
+
+
+        <!-- REVIEW CONTENT -->
+        <section class="review-content" id="reviewContent" hidden>
+
+            <div class="review-heading">
+
+                <div>
+                    <span class="section-overline">SPARKED PULSE™ 2027</span>
+                    <h1>Examination answer review</h1>
+
+                    <p>
+                        Review your submitted responses,
+                        compare them with the correct answers
+                        and read the explanations.
+                    </p>
+                </div>
+
+                <div class="review-status">
+                    <span class="status-indicator"></span>
+                    RESULT PUBLISHED
+                </div>
+
+            </div>
+
+
+            <!-- CANDIDATE REVIEW SUMMARY -->
+            <section class="review-candidate-card">
+
+                <div>
+                    <small>CANDIDATE</small>
+                    <strong id="reviewCandidateName">Candidate Name</strong>
+                </div>
+
+                <div>
+                    <small>EXAMINATION YEAR</small>
+                    <strong>2027</strong>
+                </div>
+
+                <div>
+                    <small>SUBMISSION REFERENCE</small>
+                    <strong id="reviewReference">---</strong>
+                </div>
+
+            </section>
+
+
+            <!-- SUBJECT FILTER -->
+            <section class="review-subject-section">
+
+                <div class="review-section-heading">
+                    <div>
+                        <span class="section-overline">YOUR RESPONSES</span>
+                        <h2>Select a subject.</h2>
+                    </div>
+                </div>
+
+                <div class="review-subject-tabs" role="tablist">
+
+                    <button
+                        type="button"
+                        class="review-subject-tab active"
+                        data-review-subject="english"
+                        role="tab"
+                        aria-selected="true"
+                    >
+                        English Language
+                    </button>
+
+                    <button
+                        type="button"
+                        class="review-subject-tab"
+                        data-review-subject="biology"
+                        role="tab"
+                        aria-selected="false"
+                    >
+                        Biology
+                    </button>
+
+                    <button
+                        type="button"
+                        class="review-subject-tab"
+                        data-review-subject="chemistry"
+                        role="tab"
+                        aria-selected="false"
+                    >
+                        Chemistry
+                    </button>
+
+                    <button
+                        type="button"
+                        class="review-subject-tab"
+                        data-review-subject="physics"
+                        role="tab"
+                        aria-selected="false"
+                    >
+                        Physics
+                    </button>
+
+                </div>
+
+            </section>
+
+
+            <!-- REVIEW SUMMARY -->
+            <section class="review-statistics">
+
+                <div>
+                    <strong id="reviewTotalQuestions">0</strong>
+                    <span>Total questions</span>
+                </div>
+
+                <div>
+                    <strong id="reviewCorrectCount">0</strong>
+                    <span>Correct answers</span>
+                </div>
+
+                <div>
+                    <strong id="reviewWrongCount">0</strong>
+                    <span>Incorrect answers</span>
+                </div>
+
+                <div>
+                    <strong id="reviewUnansweredCount">0</strong>
+                    <span>Unanswered</span>
+                </div>
+
+            </section>
+
+
+            <!-- ANSWER REVIEW WORKSPACE -->
+            <section class="review-workspace">
+
+                <aside class="review-navigation">
+
+                    <div class="review-navigation-heading">
+                        <h3>Questions</h3>
+                        <span id="reviewQuestionCount">0 questions</span>
+                    </div>
+
+                    <div
+                        class="review-question-list"
+                        id="reviewQuestionList"
+                        aria-label="Review question navigation"
+                    >
+                        <!-- Generated by review.js -->
+                    </div>
+
+                    <div class="review-legend">
+                        <p><span class="legend-dot correct-dot"></span> Correct</p>
+                        <p><span class="legend-dot incorrect-dot"></span> Incorrect</p>
+                        <p><span class="legend-dot unanswered-dot"></span> Unanswered</p>
+                    </div>
+
+                </aside>
+
+
+                <div class="review-question-panel">
+
+                    <div class="review-question-header">
+
+                        <span class="section-overline" id="reviewCurrentSubject">
+                            ENGLISH LANGUAGE
+                        </span>
+
+                        <div>
+                            <span id="reviewQuestionNumber">QUESTION 01</span>
+                            <span id="reviewAnswerStatus" class="answer-status">
+                                CORRECT
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                    <!-- REVIEW PASSAGE -->
+                    <section class="review-passage" id="reviewPassage" hidden>
+
+                        <h3>COMPREHENSION PASSAGE</h3>
+
+                        <div id="reviewPassageText"></div>
+
+                    </section>
+
+
+                    <!-- REVIEW QUESTION -->
+                    <div class="review-question-text" id="reviewQuestionText">
+                        Loading question...
+                    </div>
+
+
+                    <!-- REVIEW IMAGE -->
+                    <figure class="review-question-media" id="reviewQuestionMedia" hidden>
+
+                        <img
+                            src=""
+                            id="reviewQuestionImage"
+                            alt="Question illustration"
+                        >
+
+                        <figcaption id="reviewImageCaption"></figcaption>
+
+                    </figure>
+
+                    <div class="review-table-wrapper" id="reviewQuestionTable" hidden>
+                        <table>
+                            <thead id="reviewTableHead"></thead>
+                            <tbody id="reviewTableBody"></tbody>
+                        </table>
+                    </div>
+
+
+                    <!-- REVIEW OPTIONS -->
+                    <div class="review-options" id="reviewOptions">
+
+                        <div class="review-option" data-option="A">
+                            <span>A</span>
+                            <div id="reviewOptionA"></div>
+                            <small></small>
+                        </div>
+
+                        <div class="review-option" data-option="B">
+                            <span>B</span>
+                            <div id="reviewOptionB"></div>
+                            <small></small>
+                        </div>
+
+                        <div class="review-option" data-option="C">
+                            <span>C</span>
+                            <div id="reviewOptionC"></div>
+                            <small></small>
+                        </div>
+
+                        <div class="review-option" data-option="D">
+                            <span>D</span>
+                            <div id="reviewOptionD"></div>
+                            <small></small>
+                        </div>
+
+                    </div>
+
+
+                    <!-- ANSWER EXPLANATION -->
+                    <section class="answer-explanation">
+
+                        <div class="explanation-heading">
+                            <span>✓</span>
+                            <div>
+                                <span class="section-overline">CORRECT ANSWER</span>
+                                <h3 id="correctAnswerText">Loading answer...</h3>
+                            </div>
+                        </div>
+
+                        <div class="explanation-content">
+
+                            <h4>Explanation</h4>
+
+                            <p id="answerExplanation">
+                                The explanation will appear here.
+                            </p>
+
+                        </div>
+
+                    </section>
+
+
+                    <!-- REVIEW NAVIGATION -->
+                    <div class="review-navigation-controls">
+
+                        <button
+                            type="button"
+                            class="button button-outline"
+                            id="previousReviewQuestion"
+                        >
+                            ← Previous
+                        </button>
+
+                        <button
+                            type="button"
+                            class="button button-primary"
+                            id="nextReviewQuestion"
+                        >
+                            Next question →
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </section>
+
+    </main>
+
+
+    <footer class="simple-footer">
+        <span>© 2027 SparkEd Pulse™</span>
+        <span>CBT ENGINE · ANSWER REVIEW</span>
+    </footer>
+
+
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script src="js/api.js" defer></script>
+    <script src="js/review.js" defer></script>
+
+</body>
+</html>

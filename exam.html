@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#071426">
+
+    <title>CBT Examination | SparkEd Pulse™ 2027</title>
+
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/exam.css">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+
+</head>
+
+<body class="exam-body">
+
+    <!-- EXAMINATION HEADER -->
+    <header class="exam-header">
+
+        <div class="exam-header-brand">
+
+            <a href="#" class="brand-lockup">
+                <span class="brand-symbol">S</span>
+
+                <span class="brand-text">
+                    <strong>SPARKED</strong>
+                    <b>PULSE<sup>™</sup></b>
+                    <small>2027</small>
+                </span>
+            </a>
+
+            <div class="header-exam-label">
+                <span>CBT ENGINE</span>
+                <small>EXAMINATION IN PROGRESS</small>
+            </div>
+
+        </div>
+
+
+        <div class="exam-header-center">
+
+            <div class="exam-live-indicator">
+                <span></span>
+                LIVE EXAMINATION
+            </div>
+
+            <div class="save-status" id="saveStatus" role="status">
+                <span class="save-indicator"></span>
+                <span id="saveStatusText">Connecting...</span>
+            </div>
+
+        </div>
+
+
+        <div class="exam-header-right">
+
+            <div class="timer-container" id="timerContainer">
+
+                <span class="timer-label">TIME REMAINING</span>
+
+                <strong id="examTimer" role="timer" aria-live="off">
+                    02:00:00
+                </strong>
+
+            </div>
+
+            <button
+                type="button"
+                class="exam-menu-button"
+                id="examMenuButton"
+                aria-label="Open examination menu"
+            >
+                ☰
+            </button>
+
+        </div>
+
+    </header>
+
+
+    <!-- SUBJECT NAVIGATION -->
+    <nav class="subject-progress-bar" aria-label="Examination subjects">
+
+        <div class="subject-progress-item active" data-subject="english">
+            <span>01</span>
+            <div>
+                <strong>English Language</strong>
+                <small>SUBJECT ONE</small>
+            </div>
+        </div>
+
+        <div class="subject-progress-item" data-subject="biology">
+            <span>02</span>
+            <div>
+                <strong>Biology</strong>
+                <small>SUBJECT TWO</small>
+            </div>
+        </div>
+
+        <div class="subject-progress-item" data-subject="chemistry">
+            <span>03</span>
+            <div>
+                <strong>Chemistry</strong>
+                <small>SUBJECT THREE</small>
+            </div>
+        </div>
+
+        <div class="subject-progress-item" data-subject="physics">
+            <span>04</span>
+            <div>
+                <strong>Physics</strong>
+                <small>SUBJECT FOUR</small>
+            </div>
+        </div>
+
+    </nav>
+
+
+    <!-- MAIN EXAMINATION WORKSPACE -->
+    <main class="exam-workspace">
+
+        <section class="question-workspace">
+
+            <!-- QUESTION TOP INFORMATION -->
+            <div class="question-topbar">
+
+                <div class="question-identification">
+
+                    <span class="section-overline" id="currentSubject">
+                        ENGLISH LANGUAGE
+                    </span>
+
+                    <h1>
+                        Question <span id="questionNumber">01</span>
+                        <small>of <span id="totalQuestions">0</span></small>
+                    </h1>
+
+                </div>
+
+                <div class="question-tools">
+
+                    <span class="question-type" id="questionType">
+                        MULTIPLE CHOICE
+                    </span>
+
+                    <button
+                        type="button"
+                        class="flag-button"
+                        id="flagQuestionButton"
+                        aria-pressed="false"
+                    >
+                        ⚑ Mark for review
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- ENGLISH COMPREHENSION PASSAGE -->
+            <section
+                class="passage-panel"
+                id="passagePanel"
+                aria-label="Comprehension passage"
+                hidden
+            >
+
+                <div class="passage-heading">
+                    <span>COMPREHENSION PASSAGE</span>
+                    <button type="button" id="passageToggle">
+                        Collapse passage
+                    </button>
+                </div>
+
+                <div class="passage-content" id="passageContent">
+                    <!-- Passage loaded dynamically -->
+                </div>
+
+            </section>
+
+
+            <!-- QUESTION CONTENT -->
+            <section class="question-content-panel">
+
+                <div class="question-instruction" id="questionInstruction">
+                    Choose the most appropriate option.
+                </div>
+
+                <div
+                    class="question-text"
+                    id="questionText"
+                    aria-live="polite"
+                >
+                    Loading examination question...
+                </div>
+
+
+                <!-- QUESTION IMAGE / DIAGRAM -->
+                <figure class="question-media" id="questionMedia" hidden>
+
+                    <img
+                        id="questionImage"
+                        src=""
+                        alt="Examination question illustration"
+                    >
+
+                    <figcaption id="questionImageCaption"></figcaption>
+
+                </figure>
+
+
+                <!-- TABLE / DATA QUESTION -->
+                <div class="question-table-wrapper" id="questionTable" hidden>
+                    <table>
+                        <thead id="questionTableHead"></thead>
+                        <tbody id="questionTableBody"></tbody>
+                    </table>
+                </div>
+
+
+                <!-- ANSWER OPTIONS -->
+                <fieldset class="answer-options" id="answerOptions">
+
+                    <legend class="sr-only">
+                        Select your answer
+                    </legend>
+
+                    <label class="answer-option" data-option="A">
+                        <input
+                            type="radio"
+                            name="questionAnswer"
+                            value="A"
+                        >
+                        <span class="option-letter">A</span>
+                        <span class="option-text" id="optionA"></span>
+                    </label>
+
+                    <label class="answer-option" data-option="B">
+                        <input
+                            type="radio"
+                            name="questionAnswer"
+                            value="B"
+                        >
+                        <span class="option-letter">B</span>
+                        <span class="option-text" id="optionB"></span>
+                    </label>
+
+                    <label class="answer-option" data-option="C">
+                        <input
+                            type="radio"
+                            name="questionAnswer"
+                            value="C"
+                        >
+                        <span class="option-letter">C</span>
+                        <span class="option-text" id="optionC"></span>
+                    </label>
+
+                    <label class="answer-option" data-option="D">
+                        <input
+                            type="radio"
+                            name="questionAnswer"
+                            value="D"
+                        >
+                        <span class="option-letter">D</span>
+                        <span class="option-text" id="optionD"></span>
+                    </label>
+
+                </fieldset>
+
+
+                <!-- ANSWER SAVE FEEDBACK -->
+                <div class="answer-feedback" id="answerFeedback" role="status">
+                    Select an option to answer this question.
+                </div>
+
+            </section>
+
+
+            <!-- QUESTION FOOTER -->
+            <footer class="question-footer">
+
+                <div class="question-footer-left">
+
+                    <button
+                        type="button"
+                        class="exam-control secondary-control"
+                        id="previousQuestion"
+                    >
+                        ← Previous
+                    </button>
+
+                    <button
+                        type="button"
+                        class="review-control"
+                        id="reviewQuestion"
+                    >
+                        ⚑ Review later
+                    </button>
+
+                </div>
+
+
+                <div class="question-footer-right">
+
+                    <button
+                        type="button"
+                        class="exam-control primary-control"
+                        id="nextQuestion"
+                    >
+                        Next question →
+                    </button>
+
+                </div>
+
+            </footer>
+
+        </section>
+
+
+        <!-- QUESTION PALETTE SIDEBAR -->
+        <aside class="question-sidebar" id="questionSidebar">
+
+            <div class="sidebar-heading">
+
+                <div>
+                    <span class="section-overline">EXAMINATION NAVIGATION</span>
+                    <h2>Question palette</h2>
+                </div>
+
+                <button
+                    type="button"
+                    class="sidebar-close"
+                    id="sidebarClose"
+                    aria-label="Close question palette"
+                >
+                    ×
+                </button>
+
+            </div>
+
+
+            <div class="candidate-mini-profile">
+
+                <div class="candidate-avatar" id="candidateAvatar">S</div>
+
+                <div>
+                    <strong id="candidateName">Candidate</strong>
+                    <small>JAMB 2027 CANDIDATE</small>
+                </div>
+
+            </div>
+
+
+            <div class="palette-summary">
+
+                <div>
+                    <strong id="answeredCount">0</strong>
+                    <span>Answered</span>
+                </div>
+
+                <div>
+                    <strong id="unansweredCount">0</strong>
+                    <span>Unanswered</span>
+                </div>
+
+                <div>
+                    <strong id="reviewCount">0</strong>
+                    <span>Review</span>
+                </div>
+
+            </div>
+
+
+            <div class="palette-legend">
+
+                <div>
+                    <span class="legend-dot answered-dot"></span>
+                    Answered
+                </div>
+
+                <div>
+                    <span class="legend-dot unanswered-dot"></span>
+                    Unanswered
+                </div>
+
+                <div>
+                    <span class="legend-dot review-dot"></span>
+                    Marked for review
+                </div>
+
+                <div>
+                    <span class="legend-dot current-dot"></span>
+                    Current question
+                </div>
+
+            </div>
+
+
+            <div class="palette-subject-selector">
+
+                <label for="paletteSubject">Select subject</label>
+
+                <select id="paletteSubject">
+                    <option value="english">English Language</option>
+                    <option value="biology">Biology</option>
+                    <option value="chemistry">Chemistry</option>
+                    <option value="physics">Physics</option>
+                </select>
+
+            </div>
+
+
+            <div
+                class="question-palette"
+                id="questionPalette"
+                aria-label="Question navigation"
+            >
+                <!-- Numbered question buttons generated by JavaScript -->
+            </div>
+
+
+            <div class="sidebar-progress">
+
+                <div class="progress-label">
+                    <span>Overall completion</span>
+                    <strong id="completionPercentage">0%</strong>
+                </div>
+
+                <div class="progress-track">
+                    <span id="completionBar"></span>
+                </div>
+
+            </div>
+
+
+            <div class="sidebar-submit">
+
+                <p>
+                    Make sure you have reviewed your answers
+                    before submitting the examination.
+                </p>
+
+                <button
+                    type="button"
+                    class="button button-submit button-full"
+                    id="openSubmitModal"
+                >
+                    Submit examination
+                    <span>→</span>
+                </button>
+
+                <small>Submission is final.</small>
+
+            </div>
+
+        </aside>
+
+    </main>
+
+
+    <!-- SUBMISSION CONFIRMATION MODAL -->
+    <div
+        class="modal-overlay"
+        id="submitModal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="submitModalTitle"
+        hidden
+    >
+
+        <div class="confirmation-modal">
+
+            <div class="modal-icon">!</div>
+
+            <span class="section-overline">FINAL EXAMINATION SUBMISSION</span>
+
+            <h2 id="submitModalTitle">Are you ready to submit?</h2>
+
+            <p>
+                You are about to submit your examination.
+                You will not be able to return to the examination
+                after successful submission.
+            </p>
+
+            <div class="submission-summary">
+
+                <div>
+                    <span>Answered</span>
+                    <strong id="modalAnswered">0</strong>
+                </div>
+
+                <div>
+                    <span>Unanswered</span>
+                    <strong id="modalUnanswered">0</strong>
+                </div>
+
+                <div>
+                    <span>Marked for review</span>
+                    <strong id="modalReview">0</strong>
+                </div>
+
+            </div>
+
+            <div class="modal-actions">
+
+                <button
+                    type="button"
+                    class="button button-outline"
+                    id="cancelSubmit"
+                >
+                    Continue examination
+                </button>
+
+                <button
+                    type="button"
+                    class="button button-submit"
+                    id="confirmSubmit"
+                >
+                    Confirm submission
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- TIME EXPIRED MODAL -->
+    <div
+        class="modal-overlay"
+        id="timeExpiredModal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="timeExpiredTitle"
+        hidden
+    >
+
+        <div class="confirmation-modal">
+
+            <div class="modal-icon">◷</div>
+
+            <span class="section-overline">EXAMINATION TIME</span>
+
+            <h2 id="timeExpiredTitle">Examination time has ended.</h2>
+
+            <p>
+                Your saved responses are being submitted.
+                Please wait while the examination system
+                confirms your submission.
+            </p>
+
+            <div class="submission-progress">
+                <span id="timeExpiredStatus">Submitting responses...</span>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- KEYBOARD HELP -->
+    <div
+        class="modal-overlay"
+        id="keyboardHelpModal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="keyboardHelpTitle"
+        hidden
+    >
+
+        <div class="confirmation-modal keyboard-modal">
+
+            <span class="section-overline">EXAMINATION CONTROLS</span>
+            <h2 id="keyboardHelpTitle">Keyboard shortcuts</h2>
+
+            <div class="shortcuts-list">
+                <p><span>Next question</span><kbd>Enter</kbd></p>
+                <p><span>Previous question</span><kbd>←</kbd></p>
+                <p><span>Select answer</span><kbd>A–D</kbd></p>
+                <p><span>Mark for review</span><kbd>R</kbd></p>
+                <p><span>Question palette</span><kbd>P</kbd></p>
+                <p><span>Submission dialog</span><kbd>Ctrl + Enter</kbd></p>
+            </div>
+
+            <button
+                type="button"
+                class="button button-primary button-full"
+                id="closeKeyboardHelp"
+            >
+                Close
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- EXAMINATION MENU -->
+    <div
+        class="exam-menu-panel"
+        id="examMenuPanel"
+        hidden
+    >
+        <button type="button" id="showKeyboardHelp">
+            Keyboard shortcuts
+        </button>
+
+        <button type="button" id="togglePalette">
+            Question palette
+        </button>
+
+        <button type="button" id="menuSubmit">
+            Submit examination
+        </button>
+    </div>
+
+
+    <footer class="exam-footer">
+        <span>SPARKED PULSE™ 2027</span>
+        <span>CBT ENGINE · EXAMINATION IN PROGRESS</span>
+        <span id="connectionStatus">Checking connection...</span>
+    </footer>
+
+
+    <!-- External mathematics rendering library -->
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+    <script src="js/api.js" defer></script>
+    <script src="js/timer.js" defer></script>
+    <script src="js/question-palette.js" defer></script>
+    <script src="js/exam.js" defer></script>
+
+</body>
+</html>

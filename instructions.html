@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#071426">
+
+    <title>Examination Instructions | SparkEd Pulse™ 2027</title>
+
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/instructions.css">
+</head>
+
+<body class="instructions-body">
+
+    <header class="exam-topbar">
+
+        <a href="index.html" class="brand-lockup">
+            <span class="brand-symbol">S</span>
+            <span class="brand-text">
+                <strong>SPARKED</strong>
+                <b>PULSE<sup>™</sup></b>
+                <small>2027</small>
+            </span>
+        </a>
+
+        <div class="topbar-status">
+            <span class="status-indicator"></span>
+            CANDIDATE PORTAL
+        </div>
+
+        <a href="login.html" class="logout-link">Sign out</a>
+
+    </header>
+
+
+    <main class="instructions-container">
+
+        <!-- WELCOME PLACARD -->
+        <section class="welcome-placard">
+
+            <div class="placard-pattern"></div>
+
+            <div class="placard-content">
+
+                <span class="placard-label">
+                    SPARKED PULSE™ 2027
+                </span>
+
+                <p>WELCOME TO YOUR</p>
+
+                <h1>JAMB CBT PRACTICE EXAMINATION</h1>
+
+                <p class="placard-description">
+                    Your examination environment is prepared.
+                    Please read all instructions carefully before proceeding.
+                </p>
+
+                <div class="placard-bottom">
+                    <span>CBT ENGINE</span>
+                    <span>2027 EDITION</span>
+                    <span>EXAMINATION ACCESS</span>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- CANDIDATE DETAILS -->
+        <section class="candidate-welcome-card">
+
+            <div>
+                <span class="section-overline">CANDIDATE INFORMATION</span>
+                <h2>Welcome, <span id="candidateName">Candidate</span>.</h2>
+                <p id="candidateEmail">Registered candidate</p>
+            </div>
+
+            <div class="candidate-year">
+                <span>JAMB YEAR</span>
+                <strong>2027</strong>
+            </div>
+
+        </section>
+
+
+        <section class="instructions-section scheduled-exams-section" id="scheduledExamsSection" hidden>
+            <div class="section-title">
+                <span class="section-overline">YOUR EXAMINATIONS</span>
+                <h2>Select an examination.</h2>
+                <p>Only examinations assigned to your account are listed here.</p>
+            </div>
+            <div class="scheduled-exam-list" id="scheduledExamList" aria-live="polite"></div>
+        </section>
+
+
+        <!-- EXAM DETAILS -->
+        <section class="instructions-section" id="legacyExamOverview">
+
+            <div class="section-title">
+                <span class="section-overline">EXAMINATION OVERVIEW</span>
+                <h2>Know what to expect.</h2>
+                <p>Review the examination structure before starting.</p>
+            </div>
+
+            <div class="exam-overview-grid">
+
+                <article class="overview-item">
+                    <span class="overview-icon">◷</span>
+                    <small>DURATION</small>
+                    <strong>120 Minutes</strong>
+                    <p>One continuous countdown.</p>
+                </article>
+
+                <article class="overview-item">
+                    <span class="overview-icon">04</span>
+                    <small>SUBJECTS</small>
+                    <strong>Four Subjects</strong>
+                    <p>English, Biology, Chemistry and Physics.</p>
+                </article>
+
+                <article class="overview-item">
+                    <span class="overview-icon">A–D</span>
+                    <small>QUESTION FORMAT</small>
+                    <strong>Multiple Choice</strong>
+                    <p>Select the most appropriate option.</p>
+                </article>
+
+                <article class="overview-item">
+                    <span class="overview-icon">✓</span>
+                    <small>SUBMISSION</small>
+                    <strong>One Submission</strong>
+                    <p>Only one examination attempt is permitted.</p>
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- SUBJECT BREAKDOWN -->
+        <section class="instructions-section" id="legacySubjectSection">
+
+            <div class="section-title">
+                <span class="section-overline">EXAMINATION CONTENT</span>
+                <h2>Your four examination subjects.</h2>
+            </div>
+
+            <div class="subject-instructions-list">
+
+                <div class="instruction-subject">
+                    <span>01</span>
+                    <div>
+                        <strong>English Language</strong>
+                        <small>Comprehension, lexis, structure and oral English.</small>
+                    </div>
+                    <span class="subject-arrow">→</span>
+                </div>
+
+                <div class="instruction-subject">
+                    <span>02</span>
+                    <div>
+                        <strong>Biology</strong>
+                        <small>Biological concepts, processes and illustrations.</small>
+                    </div>
+                    <span class="subject-arrow">→</span>
+                </div>
+
+                <div class="instruction-subject">
+                    <span>03</span>
+                    <div>
+                        <strong>Chemistry</strong>
+                        <small>Chemical concepts, structures and calculations.</small>
+                    </div>
+                    <span class="subject-arrow">→</span>
+                </div>
+
+                <div class="instruction-subject">
+                    <span>04</span>
+                    <div>
+                        <strong>Physics</strong>
+                        <small>Physical principles, calculations and diagrams.</small>
+                    </div>
+                    <span class="subject-arrow">→</span>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- EXAMINATION RULES -->
+        <section class="instructions-section">
+
+            <div class="section-title">
+                <span class="section-overline">IMPORTANT INFORMATION</span>
+                <h2>Examination rules and regulations.</h2>
+            </div>
+
+            <div class="rules-panel">
+
+                <article class="rule-item">
+                    <span>01</span>
+                    <div>
+                        <h3>Examination duration</h3>
+                        <p>
+                            The examination lasts for 120 minutes.
+                            The countdown begins when you officially start.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="rule-item">
+                    <span>02</span>
+                    <div>
+                        <h3>Single examination attempt</h3>
+                        <p>
+                            Once started, your examination attempt is
+                            registered. You cannot restart it or create
+                            another attempt after submission.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="rule-item">
+                    <span>03</span>
+                    <div>
+                        <h3>Saving your answers</h3>
+                        <p>
+                            Your answers are saved to the examination
+                            system. Wait for confirmation if a save
+                            or connection warning appears.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="rule-item">
+                    <span>04</span>
+                    <div>
+                        <h3>Examination submission</h3>
+                        <p>
+                            You may submit before the countdown ends.
+                            When time expires, the system automatically
+                            submits your saved responses.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="rule-item">
+                    <span>05</span>
+                    <div>
+                        <h3>Results and corrections</h3>
+                        <p>
+                            Your result will first undergo administrator
+                            verification. Correct answers and explanations
+                            will become available only after your result
+                            has been officially published.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="rule-item">
+                    <span>06</span>
+                    <div>
+                        <h3>Technical interruptions</h3>
+                        <p>
+                            Do not intentionally refresh, close or leave
+                            the examination page. If a technical
+                            interruption occurs, reconnect and contact
+                            examination support if necessary.
+                        </p>
+                    </div>
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- KEYBOARD SHORTCUTS -->
+        <section class="instructions-section">
+
+            <div class="section-title">
+                <span class="section-overline">EXAMINATION NAVIGATION</span>
+                <h2>Know your keyboard shortcuts.</h2>
+                <p>
+                    These controls will help you navigate the examination
+                    more efficiently.
+                </p>
+            </div>
+
+            <div class="shortcuts-panel">
+
+                <div class="shortcut-row">
+                    <span>Move to next question</span>
+                    <kbd>→</kbd>
+                    <kbd>Enter</kbd>
+                </div>
+
+                <div class="shortcut-row">
+                    <span>Move to previous question</span>
+                    <kbd>←</kbd>
+                </div>
+
+                <div class="shortcut-row">
+                    <span>Select answer A</span>
+                    <kbd>A</kbd>
+                </div>
+
+                <div class="shortcut-row">
+                    <span>Select answer B</span>
+                    <kbd>B</kbd>
+                </div>
+
+                <div class="shortcut-row">
+                    <span>Select answer C</span>
+                    <kbd>C</kbd>
+                </div>
+
+                <div class="shortcut-row">
+                    <span>Select answer D</span>
+                    <kbd>D</kbd>
+                </div>
+
+                <div class="shortcut-row">
+                    <span>Mark question for review</span>
+                    <kbd>R</kbd>
+                </div>
+
+                <div class="shortcut-row">
+                    <span>Open question palette</span>
+                    <kbd>P</kbd>
+                </div>
+
+                <div class="shortcut-row">
+                    <span>Submit examination</span>
+                    <kbd>Ctrl</kbd>
+                    <kbd>Enter</kbd>
+                </div>
+
+                <p class="shortcut-warning">
+                    Keyboard shortcuts will not override the
+                    examination's security and submission confirmations.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- EXAMINATION ACCESS -->
+        <section class="access-panel">
+
+            <div class="access-heading">
+                <span class="section-overline">FINAL STEP</span>
+                <h2>Ready to begin?</h2>
+                <p>
+                    Enter the examination PIN supplied by the
+                    examination administrator.
+                </p>
+                <p id="selectedScheduledExam" class="selected-scheduled-exam" hidden></p>
+            </div>
+
+            <form id="examAccessForm">
+
+                <div class="form-group" id="examNumberGroup" hidden>
+                    <label for="examNumber">Examination number</label>
+                    <input
+                        type="text"
+                        id="examNumber"
+                        name="examNumber"
+                        placeholder="Enter your examination number"
+                        autocomplete="off"
+                        maxlength="32"
+                        disabled
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="examPin">Examination access PIN</label>
+
+                    <input
+                        type="password"
+                        id="examPin"
+                        name="examPin"
+                        placeholder="Enter your examination PIN"
+                        autocomplete="off"
+                        maxlength="64"
+                        required
+                    >
+                </div>
+
+                <div class="form-alert" id="accessAlert" role="alert" hidden></div>
+
+                <div class="form-checkbox">
+                    <input type="checkbox" id="confirmRules" required>
+
+                    <label for="confirmRules">
+                        I have read and understood the examination
+                        instructions and agree to follow all rules.
+                    </label>
+                </div>
+
+                <button
+                    type="submit"
+                    class="button button-primary button-full"
+                    id="beginExamButton"
+                    disabled
+                >
+                    Verify PIN and continue
+                    <span>→</span>
+                </button>
+
+            </form>
+
+            <div class="access-security">
+                Your examination will not begin until your access
+                PIN is verified and you confirm the start.
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <footer class="simple-footer">
+        <span>© 2027 SparkEd Pulse™</span>
+        <span>CBT ENGINE · EXAMINATION INSTRUCTIONS</span>
+    </footer>
+
+
+    <script src="js/api.js" defer></script>
+    <script src="js/instructions.js" defer></script>
+
+</body>
+</html>
