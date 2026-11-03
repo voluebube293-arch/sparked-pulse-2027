@@ -35,7 +35,7 @@ On Windows PowerShell, use `Copy-Item .env.example .env`. Replace every placehol
 ```sql
 update public.profiles
 set role = 'admin', updated_at = now()
-where email = 'voluebube293@gmail.com';
+where email = 'admin@example.com';
 ```
 
 The signup trigger always creates `candidate` accounts. A role submitted by a browser is ignored. Do not expose or share the service-role key to promote accounts.

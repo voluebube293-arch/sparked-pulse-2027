@@ -232,7 +232,7 @@ async function getCandidateCheckin(admin, user, examId) {
 }
 
 async function notifyAdminOfSubmission(admin, attempt, candidate, result) {
-    const recipient = process.env.ADMIN_EMAIL || "voluebube293@gmail.com";
+    const recipient = process.env.ADMIN_EMAIL || "admin@example.com";
     const detailsUrl = `${process.env.URL || ""}/admin.html`;
     const safeName = htmlEscape(candidate.full_name);
     const safeReference = htmlEscape(attempt.submission_reference);
