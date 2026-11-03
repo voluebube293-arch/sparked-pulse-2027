@@ -19,7 +19,7 @@ import {
 
 const SUBJECTS = ["english", "biology", "chemistry", "physics"];
 const TYPES = ["multiple_choice", "passage", "image", "diagram", "table", "calculation"];
-const QUESTION_COLUMNS = "id,jamb_year,subject,topic,question_type,prompt,instruction,options,passage_id,image_path,image_caption,table_data,marks,difficulty,published,created_at,updated_at";
+const QUESTION_COLUMNS = "id,jamb_year,subject,question_number,topic,question_type,prompt,instruction,options,passage_id,image_path,image_caption,table_data,marks,difficulty,published,created_at,updated_at";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function assertMethod(request, expected) {
@@ -32,6 +32,7 @@ function errorFromDb(error, fallback = "The requested operation could not be com
     if (error.code === "P0002") throw new HttpError(404, error.message);
     if (error.code === "22023" || error.code === "22P02") throw new HttpError(400, error.message);
     if (error.code === "23505") throw new HttpError(409, "A record with that name already exists.");
+    if (error.code === "23503") throw new HttpError(409, "This record is still referenced by another record and cannot be removed.");
     console.error("Admin database operation failed", error);
     throw new HttpError(500, fallback);
 }
@@ -44,6 +45,17 @@ function optionalText(value, field, max) {
     if (value == null || value === "") return "";
     if (typeof value !== "string" || value.length > max) throw new HttpError(400, `${field} is too long.`);
     return value.trim();
+}
+
+function sanitizeAdminEmailHtml(value) {
+    const allowedTags = new Set(["p", "br", "strong", "b", "em", "i", "u", "ul", "ol", "li", "blockquote", "h2", "h3"]);
+    return value
+        .replace(/<!--[\s\S]*?-->/g, "")
+        .replace(/<\s*(\/?)\s*([a-z0-9]+)\b[^>]*>/gi, (tag, closing, name) => {
+            const normalized = name.toLowerCase();
+            if (!allowedTags.has(normalized)) return "";
+            return `<${closing ? "/" : ""}${normalized}>`;
+        });
 }
 
 function idList(value, field, max = 500) {
@@ -85,9 +97,6 @@ function schedulePayload(body, user, examId = null) {
         || Object.values(subjectQuestionCounts).reduce((sum, count) => sum + count, 0) !== questionCount) {
         throw new HttpError(400, "Per-subject question counts must add up to the examination total.");
     }
-    if (questionIds.length && questionIds.length !== questionCount) {
-        throw new HttpError(400, "Select exactly the configured number of questions or leave the selection empty for automatic assembly.");
-    }
     const status = body.status === "scheduled" ? "scheduled" : "draft";
     return {
         p_exam_id: examId,
@@ -111,16 +120,40 @@ function schedulePayload(body, user, examId = null) {
     };
 }
 
+function examinationFeaturePayload(body, subjects) {
+    const calculatorType = requireOneOf(body.calculatorType || "scientific", ["basic", "scientific"], "calculator type");
+    const allowedFunctions = ["percent", "square_root", "powers", "trigonometry", "inverse_trigonometry", "logarithms", "constants", "memory"];
+    const calculatorFunctions = body.calculatorFunctions == null ? [] : body.calculatorFunctions;
+    if (!Array.isArray(calculatorFunctions) || calculatorFunctions.some((item) => !allowedFunctions.includes(item))) {
+        throw new HttpError(400, "Choose valid calculator functions.");
+    }
+    const subjectRules = subjects.map((subject) => {
+        const rule = body.subjectRules?.[subject] || {};
+        const instructions = optionalText(rule.instructions, `${subject} instructions`, 12000);
+        const rawTime = rule.timeAllocationMinutes;
+        const timeAllocationMinutes = rawTime == null || rawTime === "" ? null : Number(rawTime);
+        const negativeMarking = Number(rule.negativeMarking ?? 0);
+        if (timeAllocationMinutes !== null && (!Number.isInteger(timeAllocationMinutes) || timeAllocationMinutes < 1 || timeAllocationMinutes > 600)) {
+            throw new HttpError(400, `${subject} time allocation must be between 1 and 600 minutes.`);
+        }
+        if (!Number.isFinite(negativeMarking) || negativeMarking < 0 || negativeMarking > 1000) {
+            throw new HttpError(400, `${subject} negative marking must be zero or a positive number no greater than 1000.`);
+        }
+        return { subject, instructions, timeAllocationMinutes, negativeMarking };
+    });
+    return { calculatorType, calculatorFunctions: [...new Set(calculatorFunctions)], subjectRules };
+}
+
 async function listScheduledExams(admin) {
     const { data: exams, error } = await admin.from("examinations")
-        .select("id,name,description,instructions,starts_at,closes_at,duration_minutes,question_count,subject_question_counts,calculator_allowed,randomize_questions,randomize_options,status,published_at,created_at,updated_at")
+        .select("id,name,description,instructions,starts_at,closes_at,duration_minutes,question_count,subject_question_counts,calculator_allowed,calculator_type,calculator_functions,venue,checkin_required,fullscreen_required,tab_warning_enabled,randomize_questions,randomize_options,status,published_at,created_at,updated_at")
         .order("starts_at", { ascending: false })
         .limit(500);
     errorFromDb(error);
     const ids = (exams || []).map((exam) => exam.id);
     if (!ids.length) return [];
     const [subjects, access, cohortLinks, questionLinks] = await Promise.all([
-        admin.from("examination_subjects").select("examination_id,subject_code").in("examination_id", ids),
+        admin.from("examination_subjects").select("examination_id,subject_code,instructions,time_allocation_minutes,negative_marking").in("examination_id", ids),
         admin.from("examination_candidate_access").select("examination_id,candidate_id").in("examination_id", ids),
         admin.from("examination_cohorts").select("examination_id,cohort_id,cohorts(id,name)").in("examination_id", ids),
         admin.from("examination_questions").select("examination_id,question_id,position").in("examination_id", ids).order("position", { ascending: true })
@@ -138,12 +171,23 @@ async function listScheduledExams(admin) {
         questionCount: exam.question_count,
         subjectQuestionCounts: exam.subject_question_counts || {},
         calculatorAllowed: exam.calculator_allowed,
+        calculatorType: exam.calculator_type,
+        calculatorFunctions: exam.calculator_functions || [],
+        venue: exam.venue || "Online examination",
+        checkinRequired: exam.checkin_required !== false,
+        fullscreenRequired: Boolean(exam.fullscreen_required),
+        tabWarningEnabled: exam.tab_warning_enabled !== false,
         randomizeQuestions: exam.randomize_questions,
         randomizeOptions: exam.randomize_options,
         status: scheduledStatus(exam),
         publicationState: exam.status,
         publishedAt: exam.published_at,
         subjects: byExam(subjects).filter((item) => item.examination_id === exam.id).map((item) => item.subject_code),
+        subjectRules: Object.fromEntries(byExam(subjects).filter((item) => item.examination_id === exam.id).map((item) => [item.subject_code, {
+            instructions: item.instructions || "",
+            timeAllocationMinutes: item.time_allocation_minutes,
+            negativeMarking: Number(item.negative_marking || 0)
+        }])),
         candidateIds: byExam(access).filter((item) => item.examination_id === exam.id).map((item) => item.candidate_id),
         cohorts: byExam(cohortLinks).filter((item) => item.examination_id === exam.id).map((item) => item.cohorts).filter(Boolean),
         questionIds: byExam(questionLinks).filter((item) => item.examination_id === exam.id).map((item) => item.question_id),
@@ -154,8 +198,51 @@ async function listScheduledExams(admin) {
 
 async function saveScheduledExam(request, admin, user, examId = null) {
     const body = await readJson(request, 64 * 1024);
-    const { data, error } = await admin.rpc("save_scheduled_exam", schedulePayload(body, user, examId));
+    const schedule = schedulePayload(body, user, examId);
+    let partialQuestionOrder = null;
+    if (!schedule.p_question_ids.length) {
+        schedule.p_question_ids = null;
+    } else if (schedule.p_question_ids.length !== schedule.p_question_count) {
+        if (!examId) throw new HttpError(400, "Select the complete question set when creating an examination.");
+        const { data: currentLinks, error: currentLinksError } = await admin.from("examination_questions")
+            .select("question_id")
+            .eq("examination_id", examId || "");
+        errorFromDb(currentLinksError);
+        const currentIds = new Set((currentLinks || []).map((item) => item.question_id));
+        if (schedule.p_question_ids.length !== currentIds.size || schedule.p_question_ids.some((id) => !currentIds.has(id))) {
+            throw new HttpError(400, "Select a complete examination question set, or manage partial assignments in the direct question-set editor.");
+        }
+        partialQuestionOrder = schedule.p_question_ids;
+        schedule.p_question_ids = null;
+    }
+    const features = examinationFeaturePayload(body, schedule.p_subjects);
+    const { data, error } = await admin.rpc("save_scheduled_exam", schedule);
     errorFromDb(error, "Unable to save the examination schedule.");
+    const { error: featureError } = await admin.rpc("save_exam_feature_config", {
+        p_exam_id: data,
+        p_admin_id: user.id,
+        p_calculator_type: features.calculatorType,
+        p_calculator_functions: features.calculatorFunctions,
+        p_subject_rules: features.subjectRules
+    });
+    errorFromDb(featureError, "Schedule saved, but calculator and subject rules could not be saved. Reopen the schedule and retry.");
+    const { error: checkinConfigError } = await admin.rpc("save_exam_checkin_config", {
+        p_exam_id: data,
+        p_admin_id: user.id,
+        p_venue: optionalText(body.venue || "Online examination", "Examination venue", 240),
+        p_checkin_required: body.checkinRequired !== false,
+        p_fullscreen_required: Boolean(body.fullscreenRequired),
+        p_tab_warning_enabled: body.tabWarningEnabled !== false
+    });
+    errorFromDb(checkinConfigError, "Schedule saved, but check-in and examination security settings could not be saved. Reopen the schedule and retry.");
+    if (partialQuestionOrder) {
+        const { error: orderError } = await admin.rpc("reorder_exam_questions", {
+            p_exam_id: data,
+            p_admin_id: user.id,
+            p_question_ids: partialQuestionOrder
+        });
+        errorFromDb(orderError, "Schedule saved, but the question order could not be updated.");
+    }
     return json({ saved: true, id: data }, examId ? 200 : 201);
 }
 
@@ -167,13 +254,17 @@ async function listExamCredentials(admin, examId) {
         .limit(1000);
     errorFromDb(error);
     const ids = [...new Set((credentials || []).map((item) => item.candidate_id))];
-    const [profiles, emailLogs] = await Promise.all([
+    const [profiles, emailLogs, checkins] = await Promise.all([
         getProfileMap(admin, ids),
         admin.from("email_logs").select("candidate_id,status,error,sent_at")
-            .eq("exam_id", examId).eq("email_type", "exam_access")
+            .eq("exam_id", examId).eq("email_type", "exam_access"),
+        admin.from("examination_checkins").select("candidate_id,acknowledged_instructions_at,confirmed_at")
+            .eq("examination_id", examId)
     ]);
     errorFromDb(emailLogs.error);
+    errorFromDb(checkins.error);
     const emailByCandidate = new Map((emailLogs.data || []).map((item) => [item.candidate_id, item]));
+    const checkinByCandidate = new Map((checkins.data || []).map((item) => [item.candidate_id, item]));
     return (credentials || []).map((item) => {
         const profile = profiles.get(item.candidate_id);
         const email = emailByCandidate.get(item.candidate_id);
@@ -182,6 +273,12 @@ async function listExamCredentials(admin, examId) {
             candidateId: item.candidate_id,
             candidateName: profile?.full_name || "Candidate",
             email: profile?.email || "",
+            phoneNumber: profile?.phone_number || "",
+            whatsappNumber: profile?.whatsapp_number || "",
+            whatsappUpdatesConsent: Boolean(profile?.whatsapp_updates_consent),
+            candidateNumber: profile?.candidate_number || "",
+            checkinAt: checkinByCandidate.get(item.candidate_id)?.confirmed_at || null,
+            instructionsAcknowledgedAt: checkinByCandidate.get(item.candidate_id)?.acknowledged_instructions_at || null,
             examinationNumber: item.examination_number,
             status: item.status,
             validFrom: item.valid_from,
@@ -309,7 +406,7 @@ function dateIso(value) {
 
 async function getProfileMap(admin, ids) {
     if (!ids.length) return new Map();
-    const { data, error } = await admin.from("profiles").select("id,full_name,email,jamb_year,created_at,disabled_at").in("id", [...new Set(ids)]);
+    const { data, error } = await admin.from("profiles").select("id,full_name,email,jamb_year,candidate_number,phone_number,whatsapp_number,whatsapp_updates_consent,phone_number_verified_at,whatsapp_number_verified_at,institution,created_at,disabled_at").in("id", [...new Set(ids)]);
     errorFromDb(error);
     return new Map((data || []).map((profile) => [profile.id, profile]));
 }
@@ -326,19 +423,21 @@ async function signedImage(admin, path) {
 
 async function questionPayload(admin, question, includeKey = true) {
     const [{ data: passage, error: passageError }, image] = await Promise.all([
-        question.passage_id ? admin.from("passages").select("content").eq("id", question.passage_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+        question.passage_id ? admin.from("passages").select("content,instructions").eq("id", question.passage_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
         signedImage(admin, question.image_path)
     ]);
     errorFromDb(passageError);
     const result = {
         id: question.id,
         subject: question.subject,
+        questionNumber: question.question_number,
         topic: question.topic,
         type: question.question_type,
         prompt: question.prompt,
         instruction: question.instruction,
         options: question.options,
         passage: passage?.content || null,
+        passageInstructions: passage?.instructions || "",
         imageUrl: image.url,
         imagePath: image.path,
         imageCaption: question.image_caption,
@@ -361,8 +460,10 @@ async function listAdminQuestions(request, admin) {
     let query = admin.from("questions").select(QUESTION_COLUMNS).order("created_at", { ascending: false }).limit(500);
     const subject = queryParam(request, "subject");
     const type = queryParam(request, "type");
+    const topic = queryParam(request, "topic");
     if (SUBJECTS.includes(subject)) query = query.eq("subject", subject);
     if (TYPES.includes(type)) query = query.eq("question_type", type);
+    if (topic) query = query.ilike("topic", `%${topic.replace(/[%_,]/g, " ")}%`);
     const { data, error } = await query;
     errorFromDb(error);
     return json({ questions: await Promise.all((data || []).map((item) => questionPayload(admin, item))) });
@@ -381,6 +482,10 @@ async function saveAdminQuestion(request, admin, user, questionId = null) {
     const type = requireOneOf(body.type, TYPES, "question type");
     const prompt = requireText(body.prompt, "Question text", { max: 10000 });
     const topic = body.topic == null ? null : requireText(body.topic, "Topic", { max: 120 });
+    const questionNumber = body.questionNumber == null || body.questionNumber === "" ? null : Number(body.questionNumber);
+    if (questionNumber !== null && (!Number.isInteger(questionNumber) || questionNumber < 1 || questionNumber > 1000)) {
+        throw new HttpError(400, "Question number must be a whole number between 1 and 1000.");
+    }
     const correctAnswer = requireOneOf(body.correctAnswer, ["A", "B", "C", "D"], "correct answer");
     const marks = Number(body.marks);
     if (!Number.isFinite(marks) || marks <= 0 || marks > 1000) throw new HttpError(400, "Marks must be a positive number.");
@@ -392,7 +497,14 @@ async function saveAdminQuestion(request, admin, user, questionId = null) {
     if (tableData !== null && (!Array.isArray(tableData.headers) || !Array.isArray(tableData.rows) || tableData.headers.length > 30 || tableData.rows.length > 200)) {
         throw new HttpError(400, "Table data must contain valid headers and rows.");
     }
-    const { data, error } = await admin.rpc("save_admin_question", {
+    if (questionNumber !== null) {
+        let duplicateQuery = admin.from("questions").select("id").eq("subject", subject).eq("question_number", questionNumber);
+        if (questionId) duplicateQuery = duplicateQuery.neq("id", questionId);
+        const { data: duplicate, error: duplicateError } = await duplicateQuery.limit(1);
+        errorFromDb(duplicateError, "Unable to validate the question number.");
+        if (duplicate?.length) throw new HttpError(409, `Question number ${questionNumber} is already used in ${subject}.`);
+    }
+    const { data, error } = await admin.rpc("save_admin_question_complete", {
         p_question_id: questionId,
         p_actor_id: user.id,
         p_subject: subject,
@@ -407,9 +519,15 @@ async function saveAdminQuestion(request, admin, user, questionId = null) {
         p_marks: marks,
         p_correct_answer: correctAnswer,
         p_explanation: typeof body.explanation === "string" ? body.explanation.slice(0, 12000) : "",
-        p_published: Boolean(body.published)
-    });
-    errorFromDb(error, "Unable to save the question.");
+            p_published: Boolean(body.published),
+            p_instruction: typeof body.instruction === "string" ? body.instruction : "",
+            p_question_number: questionNumber,
+            p_passage_instructions: typeof body.passageInstructions === "string" ? body.passageInstructions : ""
+        });
+        if (error?.code === "23505" && /duplicate question text/i.test(error.message || "")) {
+            throw new HttpError(409, "This question text already exists in this subject.");
+        }
+        errorFromDb(error, "Unable to save the question.");
         const difficulty = requireOneOf(body.difficulty || "unspecified", ["unspecified", "easy", "medium", "hard"], "difficulty");
         const { error: difficultyError } = await admin.from("questions").update({ difficulty }).eq("id", data);
         errorFromDb(difficultyError, "Question was saved but difficulty could not be updated.");
@@ -473,11 +591,14 @@ function normalizeQuestionRow(raw, rowNumber) {
     if (typeof tableData === "string" && tableData.trim()) {
         try { tableData = JSON.parse(tableData); } catch { tableData = "invalid"; }
     }
+    const suppliedQuestionNumber = value("questionNumber", "number", "no");
+    const rawQuestionNumber = suppliedQuestionNumber === "" ? rowNumber - 1 : suppliedQuestionNumber;
     const question = {
-        questionNumber: String(value("questionNumber", "number", "no") || rowNumber),
+        questionNumber: Number(rawQuestionNumber),
         subject,
         topic: String(value("topic") || "").trim() || null,
         prompt: String(value("prompt", "question", "questionText") || "").trim(),
+        instruction: String(value("instruction", "questionInstruction") || ""),
         type,
         options,
         correctAnswer,
@@ -485,18 +606,21 @@ function normalizeQuestionRow(raw, rowNumber) {
         marks,
         difficulty: String(value("difficulty") || "unspecified").trim().toLowerCase(),
         passage: String(value("passage", "sharedPassage") || "").trim() || null,
+        passageInstructions: String(value("passageInstructions", "passageInstruction") || ""),
         imagePath: String(value("imagePath") || "").trim() || null,
         imageCaption: String(value("imageCaption") || "").trim() || null,
         tableData: tableData === "invalid" ? null : tableData || null
     };
     const errors = [];
     if (!SUBJECTS.includes(question.subject)) errors.push("Unknown subject.");
+    if (!Number.isInteger(question.questionNumber) || question.questionNumber < 1 || question.questionNumber > 1000) errors.push("Question number must be a whole number from 1 to 1000.");
     if (!question.prompt) errors.push("Question text is required.");
     for (const [letter, option] of Object.entries(options)) if (!option) errors.push(`Option ${letter} is required.`);
     if (!["A", "B", "C", "D"].includes(correctAnswer)) errors.push("Correct answer must be A, B, C, or D.");
     if (!TYPES.includes(type)) errors.push("Question type is invalid.");
     if (!Number.isFinite(marks) || marks <= 0 || marks > 1000) errors.push("Marks must be greater than zero.");
     if (!["unspecified", "easy", "medium", "hard"].includes(question.difficulty)) errors.push("Difficulty must be easy, medium, hard, or blank.");
+    if (question.instruction.length > 12000 || question.passageInstructions.length > 12000) errors.push("Question and passage instructions must be 12,000 characters or fewer.");
     if (tableData === "invalid" || (tableData && (!Array.isArray(tableData.headers) || !Array.isArray(tableData.rows)))) errors.push("Table data must be JSON with headers and rows arrays.");
     return { rowNumber, question, errors, duplicate: false };
 }
@@ -562,17 +686,21 @@ async function previewQuestionImport(request, admin) {
     const rows = rawRows.map((row, index) => normalizeQuestionRow(row, index + 2));
     const subjects = [...new Set(rows.filter((item) => SUBJECTS.includes(item.question.subject)).map((item) => item.question.subject))];
     const existing = subjects.length
-        ? await admin.from("questions").select("subject,prompt").in("subject", subjects).limit(5000)
+        ? await admin.from("questions").select("subject,prompt,question_number").in("subject", subjects).limit(5000)
         : { data: [], error: null };
     errorFromDb(existing.error, "Unable to check question duplicates.");
     const duplicateKeys = new Set((existing.data || []).map((item) => `${item.subject}:${item.prompt.trim().toLowerCase()}`));
     const batchKeys = new Set();
+    const questionNumbers = new Set((existing.data || []).filter((item) => item.question_number != null).map((item) => `${item.subject}:${item.question_number}`));
     for (const row of rows) {
         const key = `${row.question.subject}:${row.question.prompt.trim().toLowerCase()}`;
         if (row.question.prompt && (duplicateKeys.has(key) || batchKeys.has(key))) {
             row.duplicate = true;
             row.errors.push("Duplicate question text for this subject.");
         }
+        const numberKey = `${row.question.subject}:${row.question.questionNumber}`;
+        if (row.question.questionNumber && questionNumbers.has(numberKey)) row.errors.push(`Question number ${row.question.questionNumber} is already used in this subject.`);
+        if (row.question.questionNumber) questionNumbers.add(numberKey);
         if (row.question.prompt) batchKeys.add(key);
     }
     return json({ rows, validCount: rows.filter((item) => item.errors.length === 0).length, failedCount: rows.filter((item) => item.errors.length > 0).length });
@@ -595,9 +723,10 @@ async function commitQuestionImport(request, admin, user) {
     const rows = body.rows.map((item, index) => normalizeQuestionRow(item.question || item, index + 2));
     const duplicateKeys = new Set();
     const subjects = [...new Set(rows.map((item) => item.question.subject).filter((subject) => SUBJECTS.includes(subject)))];
-    const existing = subjects.length ? await admin.from("questions").select("subject,prompt").in("subject", subjects).limit(5000) : { data: [], error: null };
+    const existing = subjects.length ? await admin.from("questions").select("subject,prompt,question_number").in("subject", subjects).limit(5000) : { data: [], error: null };
     errorFromDb(existing.error, "Unable to recheck question duplicates.");
     for (const item of existing.data || []) duplicateKeys.add(`${item.subject}:${item.prompt.trim().toLowerCase()}`);
+    const questionNumbers = new Set((existing.data || []).filter((item) => item.question_number != null).map((item) => `${item.subject}:${item.question_number}`));
 
     let position = 0;
     if (exam) {
@@ -610,12 +739,14 @@ async function commitQuestionImport(request, admin, user) {
     for (const item of rows) {
         const question = item.question;
         const duplicateKey = `${question.subject}:${question.prompt.trim().toLowerCase()}`;
-        if (item.errors.length || duplicateKeys.has(duplicateKey)) {
-            results.push({ rowNumber: item.rowNumber, status: "failed", error: item.errors[0] || "Duplicate question text for this subject." });
+        const numberKey = `${question.subject}:${question.questionNumber}`;
+        if (item.errors.length || duplicateKeys.has(duplicateKey) || questionNumbers.has(numberKey)) {
+            results.push({ rowNumber: item.rowNumber, status: "failed", error: item.errors[0] || (questionNumbers.has(numberKey) ? `Question number ${question.questionNumber} is already used in this subject.` : "Duplicate question text for this subject.") });
             continue;
         }
         duplicateKeys.add(duplicateKey);
-        const { data: savedId, error: saveError } = await admin.rpc("save_admin_question", {
+        questionNumbers.add(numberKey);
+        const { data: savedId, error: saveError } = await admin.rpc("save_admin_question_complete", {
             p_question_id: null,
             p_actor_id: user.id,
             p_subject: question.subject,
@@ -630,7 +761,10 @@ async function commitQuestionImport(request, admin, user) {
             p_marks: question.marks,
             p_correct_answer: question.correctAnswer,
             p_explanation: question.explanation,
-            p_published: false
+            p_published: false,
+            p_instruction: question.instruction,
+            p_question_number: question.questionNumber,
+            p_passage_instructions: question.passageInstructions
         });
         if (saveError) {
             results.push({ rowNumber: item.rowNumber, status: "failed", error: saveError.message || "Question could not be saved." });
@@ -801,12 +935,51 @@ async function adminRoute(request, parts, admin, user) {
 
     if (collection === "candidates" && parts.length === 2 && request.method === "GET") {
         assertMethod(request, "GET");
-        let query = admin.from("profiles").select("id,full_name,email,jamb_year,created_at,disabled_at").eq("role", "candidate").order("created_at", { ascending: false }).limit(500);
+        let query = admin.from("profiles").select("id,full_name,email,jamb_year,candidate_number,phone_number,whatsapp_number,whatsapp_updates_consent,phone_number_verified_at,whatsapp_number_verified_at,institution,created_at,disabled_at").eq("role", "candidate").order("created_at", { ascending: false }).limit(500);
         const search = queryParam(request, "search");
         if (search) query = query.or(`full_name.ilike.%${search.replace(/[,%()]/g, " ")}%,email.ilike.%${search.replace(/[,%()]/g, " ")}%`);
         const { data, error } = await query;
         errorFromDb(error);
-        return json({ candidates: (data || []).map((item) => ({ id: item.id, fullName: item.full_name, email: item.email, jambYear: item.jamb_year, createdAt: item.created_at, disabledAt: item.disabled_at })) });
+        return json({ candidates: (data || []).map((item) => ({ id: item.id, fullName: item.full_name, email: item.email, jambYear: item.jamb_year, candidateNumber: item.candidate_number, phoneNumber: item.phone_number || "", whatsappNumber: item.whatsapp_number || "", whatsappUpdatesConsent: Boolean(item.whatsapp_updates_consent), phoneNumberVerified: Boolean(item.phone_number_verified_at), whatsappNumberVerified: Boolean(item.whatsapp_number_verified_at), institution: item.institution || "", createdAt: item.created_at, disabledAt: item.disabled_at })) });
+    }
+
+    if (collection === "candidates" && parts.length === 4 && parts[3] === "contact" && request.method === "PUT") {
+        enforceSameOrigin(request);
+        requireCsrf(request);
+        if (!UUID_PATTERN.test(parts[2])) throw new HttpError(400, "Invalid candidate selection.");
+        const body = await readJson(request, 8 * 1024);
+        const fullName = requireText(body.fullName, "Full legal name", { min: 3, max: 100 });
+        const phoneNumber = typeof body.phoneNumber === "string" ? body.phoneNumber.trim() : "";
+        const whatsappNumber = typeof body.whatsappNumber === "string" ? body.whatsappNumber.trim() : "";
+        const institution = typeof body.institution === "string" ? body.institution.trim() : "";
+        if (phoneNumber && !/^\+?[0-9\s().-]{7,20}$/.test(phoneNumber)) throw new HttpError(400, "Enter a valid primary phone number.");
+        if (whatsappNumber && !/^\+?[0-9\s().-]{7,20}$/.test(whatsappNumber)) throw new HttpError(400, "Enter a valid WhatsApp number or leave it blank.");
+        if (institution.length > 160) throw new HttpError(400, "Institution name must be 160 characters or fewer.");
+        const { data: current, error: currentError } = await admin.from("profiles")
+            .select("id,phone_number,whatsapp_number").eq("id", parts[2]).eq("role", "candidate").maybeSingle();
+        errorFromDb(currentError);
+        if (!current) throw new HttpError(404, "Candidate not found.");
+        const now = new Date().toISOString();
+        const updates = {
+            full_name: fullName,
+            phone_number: phoneNumber,
+            whatsapp_number: whatsappNumber,
+            institution,
+            whatsapp_updates_consent: Boolean(body.whatsappUpdatesConsent) && Boolean(whatsappNumber),
+            whatsapp_consent_updated_at: now,
+            updated_at: now
+        };
+        if (body.verifyPhone === true && phoneNumber) updates.phone_number_verified_at = now;
+        else if (phoneNumber !== current.phone_number) updates.phone_number_verified_at = null;
+        if (body.verifyWhatsapp === true && whatsappNumber) updates.whatsapp_number_verified_at = now;
+        else if (whatsappNumber !== current.whatsapp_number) updates.whatsapp_number_verified_at = null;
+        const { error } = await admin.from("profiles").update(updates).eq("id", current.id);
+        errorFromDb(error, "Unable to update candidate contact information.");
+        await audit(admin, user.id, "candidate.contact_corrected", "profile", current.id, {
+            phoneVerified: body.verifyPhone === true,
+            whatsappVerified: body.verifyWhatsapp === true
+        });
+        return json({ updated: true });
     }
 
     if (collection === "candidates" && parts.length === 4 && parts[3] === "toggle-access") {
@@ -877,6 +1050,27 @@ async function adminRoute(request, parts, admin, user) {
     if (collection === "questions" && parts.length === 3 && request.method === "PUT") {
         requireCsrf(request);
         return saveAdminQuestion(request, admin, user, parts[2]);
+    }
+    if (collection === "questions" && parts.length === 3 && request.method === "DELETE") {
+        enforceSameOrigin(request);
+        requireCsrf(request);
+        if (!UUID_PATTERN.test(parts[2])) throw new HttpError(400, "Invalid question selection.");
+        const [examLinks, attemptLinks, legacyAttempts, savedAnswers, resultAnswers] = await Promise.all([
+            admin.from("examination_questions").select("question_id", { count: "exact", head: true }).eq("question_id", parts[2]),
+            admin.from("attempt_questions").select("question_id", { count: "exact", head: true }).eq("question_id", parts[2]),
+            admin.from("attempts").select("id", { count: "exact", head: true }).contains("question_ids", [parts[2]]),
+            admin.from("saved_answers").select("question_id", { count: "exact", head: true }).eq("question_id", parts[2]),
+            admin.from("result_answers").select("question_id", { count: "exact", head: true }).eq("question_id", parts[2])
+        ]);
+        [examLinks.error, attemptLinks.error, legacyAttempts.error, savedAnswers.error, resultAnswers.error].forEach((error) => errorFromDb(error));
+        if ([examLinks.count, attemptLinks.count, legacyAttempts.count, savedAnswers.count, resultAnswers.count].some((count) => count > 0)) {
+            throw new HttpError(409, "This question is assigned to an examination or has been used in an attempt, so it cannot be deleted.");
+        }
+        const { data: deleted, error } = await admin.from("questions").delete().eq("id", parts[2]).select("id").maybeSingle();
+        errorFromDb(error);
+        if (!deleted) throw new HttpError(404, "Question not found.");
+        await audit(admin, user.id, "question.deleted", "question", parts[2]);
+        return json({ deleted: true });
     }
     if (collection === "questions" && parts.length === 4 && parts[3] === "toggle-publication") {
         assertMethod(request, "POST");
@@ -983,15 +1177,115 @@ async function adminRoute(request, parts, admin, user) {
         }
         throw new HttpError(405, "Method not allowed.");
     }
+    if (collection === "exams" && parts.length === 4 && parts[3] === "questions") {
+        assertMethod(request, "POST");
+        enforceSameOrigin(request);
+        requireCsrf(request);
+        const questionIds = idList((await readJson(request, 32 * 1024)).questionIds, "Question selection", 500);
+        if (!questionIds.length) throw new HttpError(400, "Add at least one question to the examination.");
+        const { data: exam, error: examError } = await admin.from("examinations")
+            .select("id,status,question_count,subject_question_counts")
+            .eq("id", parts[2])
+            .maybeSingle();
+        errorFromDb(examError);
+        if (!exam || !["draft", "scheduled"].includes(exam.status)) throw new HttpError(409, "Questions can only be assigned to a draft or scheduled examination.");
+        const [{ data: subjects, error: subjectsError }, { data: questions, error: questionsError }, { data: current, error: currentError }] = await Promise.all([
+            admin.from("examination_subjects").select("subject_code").eq("examination_id", exam.id),
+            admin.from("questions").select("id,subject,question_number").in("id", questionIds),
+            admin.from("examination_questions").select("question_id,position,questions(subject,question_number)").eq("examination_id", exam.id).order("position")
+        ]);
+        [subjectsError, questionsError, currentError].forEach((error) => errorFromDb(error));
+        if ((questions || []).length !== questionIds.length) throw new HttpError(404, "One or more selected questions were not found.");
+        const allowedSubjects = new Set((subjects || []).map((item) => item.subject_code));
+        if (questions.some((item) => !allowedSubjects.has(item.subject))) throw new HttpError(400, "Every selected question must belong to a subject in this examination.");
+        const combined = [...(current || []).map((item) => item.questions).filter(Boolean), ...questions];
+        if (combined.length > exam.question_count) throw new HttpError(400, "The assigned questions exceed the examination question total.");
+        const counts = new Map();
+        const numbers = new Set();
+        for (const question of combined) {
+            counts.set(question.subject, (counts.get(question.subject) || 0) + 1);
+            if (question.question_number != null) {
+                const key = `${question.subject}:${question.question_number}`;
+                if (numbers.has(key)) throw new HttpError(409, `Question number ${question.question_number} is duplicated in ${question.subject}.`);
+                numbers.add(key);
+            }
+        }
+        if ([...counts].some(([subject, count]) => count > Number(exam.subject_question_counts?.[subject] || 0))) {
+            throw new HttpError(400, "The assigned questions exceed a subject's configured question quota.");
+        }
+        const startPosition = Math.max(0, ...(current || []).map((item) => item.position));
+        const records = questions.map((item, index) => ({
+            examination_id: exam.id,
+            question_id: item.id,
+            position: startPosition + index + 1
+        }));
+        const { error: insertError } = await admin.from("examination_questions").insert(records);
+        errorFromDb(insertError, "Questions could not be assigned. Refresh the examination and try again.");
+        await audit(admin, user.id, "exam.questions_assigned", "examination", exam.id, { count: records.length });
+        return json({ assigned: records.length });
+    }
     if (collection === "exams" && parts.length === 3 && request.method === "PUT") {
         enforceSameOrigin(request);
         requireCsrf(request);
         return saveScheduledExam(request, admin, user, parts[2]);
     }
+    if (collection === "exams" && parts.length === 4 && parts[3] === "check-ins" && request.method === "GET") {
+        assertMethod(request, "GET");
+        const examId = parts[2];
+        if (!UUID_PATTERN.test(examId)) throw new HttpError(400, "Invalid examination selection.");
+        const [{ data: exam, error: examError }, { data: checkins, error: checkinError }, { data: events, error: eventsError }] = await Promise.all([
+            admin.from("examinations").select("id,name").eq("id", examId).maybeSingle(),
+            admin.from("examination_checkins").select("candidate_id,acknowledged_instructions_at,confirmed_at").eq("examination_id", examId),
+            admin.from("examination_security_events").select("id,candidate_id,event_type,details,occurred_at").eq("examination_id", examId).order("occurred_at", { ascending: false }).limit(500)
+        ]);
+        errorFromDb(examError);
+        errorFromDb(checkinError);
+        errorFromDb(eventsError);
+        if (!exam) throw new HttpError(404, "Examination not found.");
+        const candidateIds = [...new Set([...(checkins || []).map((item) => item.candidate_id), ...(events || []).map((item) => item.candidate_id)])];
+        const profiles = await getProfileMap(admin, candidateIds);
+        return json({
+            examination: { id: exam.id, name: exam.name },
+            checkins: (checkins || []).map((item) => ({
+                candidateId: item.candidate_id,
+                candidateName: profiles.get(item.candidate_id)?.full_name || "Candidate",
+                candidateNumber: profiles.get(item.candidate_id)?.candidate_number || "",
+                email: profiles.get(item.candidate_id)?.email || "",
+                phoneNumber: profiles.get(item.candidate_id)?.phone_number || "",
+                whatsappNumber: profiles.get(item.candidate_id)?.whatsapp_number || "",
+                whatsappUpdatesConsent: Boolean(profiles.get(item.candidate_id)?.whatsapp_updates_consent),
+                confirmedAt: item.confirmed_at,
+                instructionsAcknowledgedAt: item.acknowledged_instructions_at
+            })),
+            events: (events || []).map((item) => ({
+                id: item.id,
+                candidateId: item.candidate_id,
+                candidateName: profiles.get(item.candidate_id)?.full_name || "Candidate",
+                candidateNumber: profiles.get(item.candidate_id)?.candidate_number || "",
+                type: item.event_type,
+                details: item.details,
+                occurredAt: item.occurred_at
+            }))
+        });
+    }
     if (collection === "exams" && parts.length === 4 && request.method === "POST") {
         enforceSameOrigin(request);
         requireCsrf(request);
         const action = requireOneOf(parts[3], ["schedule", "publish", "unpublish", "cancel"], "action");
+        if (action === "publish") {
+            const { data: assigned, error: assignedError } = await admin.from("examination_questions")
+                .select("questions(subject,question_number)")
+                .eq("examination_id", parts[2]);
+            errorFromDb(assignedError);
+            const seenNumbers = new Set();
+            for (const row of assigned || []) {
+                const question = row.questions;
+                if (!question || question.question_number == null) continue;
+                const key = `${question.subject}:${question.question_number}`;
+                if (seenNumbers.has(key)) throw new HttpError(409, `Question number ${question.question_number} is duplicated in ${question.subject}.`);
+                seenNumbers.add(key);
+            }
+        }
         const { data, error } = await admin.rpc("transition_scheduled_exam", {
             p_exam_id: parts[2],
             p_admin_id: user.id,
@@ -1082,9 +1376,83 @@ async function adminRoute(request, parts, admin, user) {
         return json({ result });
     }
 
+    if (collection === "emails" && parts.length === 3 && parts[2] === "send") {
+        assertMethod(request, "POST");
+        enforceSameOrigin(request);
+        requireCsrf(request);
+        const body = await readJson(request, 64 * 1024);
+        const candidateIds = idList(body.candidateIds, "Candidate selection", 50);
+        const manualRecipient = body.recipient ? requireEmail(body.recipient) : null;
+        const subject = requireText(body.subject, "Email subject", { max: 200 });
+        if (typeof body.html !== "string" || body.html.length > 30000) throw new HttpError(400, "Email body must be no more than 30,000 characters.");
+        const html = sanitizeAdminEmailHtml(body.html);
+        const text = html.replace(/<\/(p|li|h2|h3|blockquote)>/gi, "\n")
+            .replace(/<br\s*\/?>/gi, "\n")
+            .replace(/<[^>]*>/g, "")
+            .replace(/&nbsp;/gi, " ")
+            .trim();
+        if (!text) throw new HttpError(400, "Enter an email message.");
+        if (!candidateIds.length && !manualRecipient) throw new HttpError(400, "Enter a recipient or select at least one candidate.");
+
+        let candidateRecipients = [];
+        if (candidateIds.length) {
+            const { data: candidates, error: candidateError } = await admin.from("profiles")
+                .select("id,full_name,email")
+                .eq("role", "candidate")
+                .is("disabled_at", null)
+                .in("id", candidateIds);
+            errorFromDb(candidateError);
+            if ((candidates || []).length !== candidateIds.length) throw new HttpError(404, "One or more selected candidates are unavailable.");
+            candidateRecipients = candidates.map((candidate) => ({
+                to: requireEmail(candidate.email),
+                candidateId: candidate.id,
+                candidateName: candidate.full_name
+            }));
+        }
+        const recipients = [...candidateRecipients];
+        if (manualRecipient) recipients.push({ to: manualRecipient, candidateId: null, candidateName: "Manual recipient" });
+        const uniqueRecipients = [];
+        const seenRecipients = new Set();
+        for (const recipient of recipients) {
+            if (seenRecipients.has(recipient.to)) continue;
+            seenRecipients.add(recipient.to);
+            uniqueRecipients.push(recipient);
+        }
+        const bodyPreview = text.slice(0, 1000);
+        const results = [];
+        for (let index = 0; index < uniqueRecipients.length; index += 2) {
+            const batch = uniqueRecipients.slice(index, index + 2);
+            const batchResults = await Promise.all(batch.map(async (recipient) => {
+                const delivery = await sendEmail({
+                    to: recipient.to,
+                    candidateId: recipient.candidateId,
+                    type: "admin_message",
+                    subject,
+                    html,
+                    text,
+                    bodyPreview
+                }, admin);
+                return {
+                    candidateName: recipient.candidateName,
+                    recipient: recipient.to,
+                    status: delivery.sent ? "sent" : "failed",
+                    providerId: delivery.providerId || null,
+                    error: delivery.sent ? null : delivery.reason || "Email send failed.",
+                    warning: delivery.logUpdated === false ? "The provider accepted the message, but the activity log update failed." : null
+                };
+            }));
+            results.push(...batchResults);
+        }
+        await audit(admin, user.id, "email.admin_message_sent", "email_log", null, {
+            recipientCount: results.length,
+            acceptedCount: results.filter((item) => item.status === "sent").length
+        });
+        return json({ results });
+    }
+
     if (collection === "emails" && parts.length === 2) {
         assertMethod(request, "GET");
-        let query = admin.from("email_logs").select("id,candidate_id,result_id,recipient,email_type,provider_id,status,error,sent_at,created_at").order("created_at", { ascending: false }).limit(500);
+        let query = admin.from("email_logs").select("id,candidate_id,result_id,recipient,email_type,subject,body_preview,provider_id,status,error,sent_at,created_at").order("created_at", { ascending: false }).limit(500);
         const status = queryParam(request, "status");
         if (["pending", "sent", "delivered", "failed"].includes(status)) query = query.eq("status", status);
         const { data, error } = await query;
@@ -1096,7 +1464,10 @@ async function adminRoute(request, parts, admin, user) {
             candidateName: profiles.get(item.candidate_id)?.full_name || "—",
             recipient: item.recipient,
             emailType: item.email_type,
+            subject: item.subject || "",
+            bodyPreview: item.body_preview || "",
             sentAt: item.sent_at,
+            createdAt: item.created_at,
             status: item.status,
             reference: item.result_id || item.provider_id || "—",
             error: item.error

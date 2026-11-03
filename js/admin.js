@@ -41,8 +41,8 @@
             "Review, correct, approve and publish examination results."
         ],
         emails: [
-            "Result email delivery",
-            "Monitor publication notification delivery."
+            "Email centre",
+            "Compose authorized messages and monitor provider delivery status."
         ],
         settings: [
             "Administrator settings",
@@ -62,13 +62,16 @@
         selectedResultId: null,
         pendingConfirmation: null,
         profile: null,
+        candidatesById: new Map(),
         examinations: [],
+        questionBank: [],
         credentials: [],
         generatedCredentials: new Map(),
         activeCredentialExamId: null,
         importRows: [],
         importImages: new Map(),
-        importImageUrls: []
+        importImageUrls: [],
+        questionSetPreviewUrls: []
     };
 
     let currentImagePath = null;
@@ -143,6 +146,9 @@
                         item.style
                     )
                 );
+                byId("scheduledExamCalculator").addEventListener("change", () => {
+                    byId("calculatorRulesGroup").hidden = !byId("scheduledExamCalculator").checked;
+                });
             });
 
             cell.append(group);
@@ -295,17 +301,26 @@
         });
 
         const candidates = list(payload, "candidates");
+        state.candidatesById = new Map(candidates.map((candidate) => [candidate.id, candidate]));
 
         const rows = candidates.map((candidate) => {
             return rowWithActions(
                 [
                     candidate.fullName,
+                    candidate.candidateNumber || "—",
                     candidate.email,
+                    `${candidate.phoneNumber || "No phone"}${candidate.phoneNumber ? (candidate.phoneNumberVerified ? " (verified)" : " (unverified)") : ""}${candidate.whatsappNumber ? ` / WhatsApp: ${candidate.whatsappNumber}${candidate.whatsappNumberVerified ? " (verified)" : " (unverified)"}${candidate.whatsappUpdatesConsent ? " (updates opted in)" : ""}` : ""}`,
                     candidate.jambYear || 2027,
                     date(candidate.createdAt),
                     candidate.disabledAt ? "Disabled" : "Active"
                 ],
                 [
+                    {
+                        label: "Edit contact",
+                        action: "edit-candidate-contact",
+                        id: candidate.id,
+                        style: "button-outline"
+                    },
                     {
                         label: candidate.disabledAt ? "Enable" : "Disable",
                         action: "toggle-candidate",
@@ -322,7 +337,7 @@
             "candidateTableBody",
             rows,
             "No candidates match this search.",
-            6
+            8
         );
     }
 
@@ -406,8 +421,19 @@
                 id: question.id
             },
             {
+                label: "Duplicate",
+                action: "duplicate-question",
+                id: question.id
+            },
+            {
                 label: question.published ? "Unpublish" : "Publish",
                 action: "toggle-question",
+                id: question.id,
+                style: "button-outline"
+            },
+            {
+                label: "Delete",
+                action: "delete-question",
                 id: question.id,
                 style: "button-outline"
             }
@@ -423,16 +449,23 @@
         const importExamSelect = byId("bulkImportExam");
         const currentExam = importExamSelect.value;
         importExamSelect.replaceChildren(new Option("Do not assign yet", ""));
+        const setExamSelect = byId("questionSetExam");
+        const currentSetExam = setExamSelect.value;
+        setExamSelect.replaceChildren(new Option("Save to question bank only", ""));
         list(examPayload, "examinations").filter((exam) => ["draft", "scheduled"].includes(exam.publicationState)).forEach((exam) => {
-            importExamSelect.add(new Option(`${exam.name} (${exam.publicationState})`, exam.id));
+            const label = `${exam.name} (${exam.publicationState})`;
+            importExamSelect.add(new Option(label, exam.id));
+            setExamSelect.add(new Option(label, exam.id));
         });
         if ([...importExamSelect.options].some((option) => option.value === currentExam)) importExamSelect.value = currentExam;
+        if ([...setExamSelect.options].some((option) => option.value === currentSetExam)) setExamSelect.value = currentSetExam;
 
         const questions = list(payload, "questions");
 
         const rows = questions.map((question) => {
             return rowWithActions(
                 [
+                    question.questionNumber || "—",
                     question.id,
                     subjectNames[question.subject] || question.subject,
                     question.prompt,
@@ -448,7 +481,7 @@
             "questionTableBody",
             rows,
             "No questions found for these filters.",
-            7
+            8
         );
     }
 
@@ -460,13 +493,14 @@
         let validCount = 0;
         state.importRows.forEach((item, index) => {
             const card = document.createElement("article");
-            card.className = `question-import-row${item.errors?.length ? " invalid" : " valid"}`;
+            card.dataset.importIndex = String(index);
+            card.className = `question-import-row${item.errors?.length || item.jsonError ? " invalid" : " valid"}`;
             const heading = document.createElement("div");
             heading.className = "question-import-row-heading";
             const title = document.createElement("strong");
             title.textContent = `Row ${item.rowNumber}: ${item.question?.subject || "Unknown subject"}`;
             const stateLabel = document.createElement("span");
-            stateLabel.textContent = item.errors?.length ? "Needs correction" : "Valid draft";
+            stateLabel.textContent = item.errors?.length || item.jsonError ? "Needs correction" : "Valid draft";
             heading.append(title, stateLabel);
 
             const editor = document.createElement("textarea");
@@ -480,7 +514,7 @@
                 } catch {
                     item.jsonError = "Enter valid JSON to edit this row.";
                 }
-                byId("commitQuestionImport").disabled = !state.importRows.some((row) => !row.errors?.length && !row.jsonError);
+                refreshQuestionImportValidation();
             });
 
             const errors = document.createElement("ul");
@@ -509,6 +543,57 @@
             container.append(card);
             if (!item.errors?.length && !item.jsonError) validCount += 1;
         });
+        byId("commitQuestionImport").disabled = validCount === 0;
+        byId("questionImportStatus").textContent = state.importRows.length
+            ? `${validCount} valid draft(s); ${state.importRows.length - validCount} row(s) need correction or removal.`
+            : "";
+    }
+
+    function refreshQuestionImportValidation() {
+        const duplicateKeys = new Set();
+        const duplicateRows = new Set();
+        state.importRows.forEach((item, index) => {
+            if (item.jsonError) return;
+            const question = item.question || {};
+            const key = `${String(question.subject || "").trim().toLowerCase()}:${String(question.prompt || "").trim().toLowerCase()}`;
+            if (!question.prompt) return;
+            if (duplicateKeys.has(key)) duplicateRows.add(index);
+            duplicateKeys.add(key);
+        });
+
+        let validCount = 0;
+        state.importRows.forEach((item, index) => {
+            const question = item.question || {};
+            const errors = [];
+            if (!["english", "biology", "chemistry", "physics"].includes(question.subject)) errors.push("Unknown subject.");
+            if (typeof question.prompt !== "string" || !question.prompt.trim()) errors.push("Question text is required.");
+            if (!["multiple_choice", "passage", "image", "diagram", "table", "calculation"].includes(question.type)) errors.push("Question type is invalid.");
+            for (const letter of ["A", "B", "C", "D"]) {
+                if (typeof question.options?.[letter] !== "string" || !question.options[letter].trim()) errors.push(`Option ${letter} is required.`);
+            }
+            if (!["A", "B", "C", "D"].includes(question.correctAnswer)) errors.push("Correct answer must be A, B, C, or D.");
+            if (!Number.isFinite(Number(question.marks)) || Number(question.marks) <= 0 || Number(question.marks) > 1000) errors.push("Marks must be greater than zero.");
+            if (!["unspecified", "easy", "medium", "hard"].includes(question.difficulty || "unspecified")) errors.push("Difficulty must be easy, medium, hard, or blank.");
+            if (question.tableData && (!Array.isArray(question.tableData.headers) || !Array.isArray(question.tableData.rows))) errors.push("Table data must contain headers and rows arrays.");
+            if (duplicateRows.has(index)) errors.push("Duplicate question text for this subject.");
+            item.errors = errors;
+
+            const card = byId("questionImportPreview").querySelector(`[data-import-index="${index}"]`);
+            if (card) {
+                card.classList.toggle("invalid", Boolean(item.jsonError || errors.length));
+                card.classList.toggle("valid", !item.jsonError && !errors.length);
+                card.querySelector(".question-import-row-heading span").textContent = item.jsonError || errors.length ? "Needs correction" : "Valid draft";
+                const errorList = card.querySelector(".question-import-errors");
+                errorList.replaceChildren();
+                (item.jsonError ? [item.jsonError] : errors).forEach((message) => {
+                    const errorItem = document.createElement("li");
+                    errorItem.textContent = message;
+                    errorList.append(errorItem);
+                });
+            }
+            if (!item.jsonError && !errors.length) validCount += 1;
+        });
+
         byId("commitQuestionImport").disabled = validCount === 0;
         byId("questionImportStatus").textContent = state.importRows.length
             ? `${validCount} valid draft(s); ${state.importRows.length - validCount} row(s) need correction or removal.`
@@ -581,8 +666,8 @@
     }
 
     function downloadQuestionTemplate() {
-        const headers = ["questionNumber", "subject", "topic", "question", "optionA", "optionB", "optionC", "optionD", "correctAnswer", "explanation", "marks", "difficulty", "type", "passage", "tableData", "imagePath", "imageCaption"];
-        const example = ["1", "biology", "cells", "Example question?", "Option A", "Option B", "Option C", "Option D", "A", "Explanation", "1", "easy", "multiple_choice", "", "", "", ""];
+        const headers = ["questionNumber", "subject", "topic", "question", "instruction", "optionA", "optionB", "optionC", "optionD", "correctAnswer", "explanation", "marks", "difficulty", "type", "passage", "passageInstructions", "tableData", "imagePath", "imageCaption"];
+        const example = ["1", "biology", "cells", "Example question?", "", "Option A", "Option B", "Option C", "Option D", "A", "Explanation", "1", "easy", "multiple_choice", "", "", "", "", ""];
         const csv = [headers, example].map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(",")).join("\r\n");
         const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
         const link = document.createElement("a");
@@ -599,6 +684,248 @@
             .replace(/^q[-_]?/i, "")
             .replace(/^0+(?=\d)/, "")
             .toLowerCase();
+    }
+
+    function addQuestionSetRow() {
+        const container = byId("questionSetRows");
+        const card = document.createElement("article");
+        card.className = "question-set-row";
+        const header = document.createElement("div");
+        header.className = "question-set-row-heading";
+        const title = document.createElement("strong");
+        title.textContent = `Question ${container.children.length + 1}`;
+        const remove = button("Remove", "remove-question-set-row", null);
+        remove.addEventListener("click", () => {
+            card.remove();
+            [...container.children].forEach((row, index) => {
+                row.querySelector(".question-set-row-heading strong").textContent = `Question ${index + 1}`;
+            });
+        });
+        header.append(title, remove);
+        card.append(header);
+
+        const field = (labelText, name, tag = "input", options = {}) => {
+            const group = document.createElement("div");
+            group.className = "form-group";
+            const label = document.createElement("label");
+            label.textContent = labelText;
+            const input = document.createElement(tag);
+            input.dataset.field = name;
+            if (tag === "select" && name === "type") {
+                for (const [value, text] of [
+                    ["multiple_choice", "Multiple choice"], ["passage", "Passage-based"], ["image", "Image-based"],
+                    ["diagram", "Diagram-based"], ["table", "Table-based"], ["calculation", "Calculation"]
+                ]) input.add(new Option(text, value));
+            } else if (tag === "select" && name === "correctAnswer") {
+                input.add(new Option("Select answer", ""));
+                ["A", "B", "C", "D"].forEach((value) => input.add(new Option(value, value)));
+            } else if (tag === "input" && options.type) input.type = options.type;
+            if (options.rows) input.rows = options.rows;
+            if (options.min) input.min = options.min;
+            if (options.max) input.max = options.max;
+            if (options.step) input.step = options.step;
+            if (options.accept) input.accept = options.accept;
+            if (options.required) input.required = true;
+            if (options.maxLength) input.maxLength = options.maxLength;
+            if (options.placeholder) input.placeholder = options.placeholder;
+            label.htmlFor = `question-set-${crypto.randomUUID()}`;
+            input.id = label.htmlFor;
+            group.append(label, input);
+            return group;
+        };
+
+        const row = document.createElement("div");
+        row.className = "form-row";
+        row.append(
+            field("Question number", "questionNumber", "input", { type: "number", min: "1", max: "1000", step: "1" }),
+            field("Topic", "topic", "input", { maxLength: 120 }),
+            field("Question type", "type", "select"),
+            field("Marks", "marks", "input", { type: "number", min: "0.01", max: "1000", step: "0.01", required: true })
+        );
+        card.append(row, field("Question text", "prompt", "textarea", { rows: 3, maxLength: 10000, required: true }));
+        card.append(field("Question-specific instructions", "instruction", "textarea", { rows: 2, maxLength: 12000 }));
+
+        const options = document.createElement("div");
+        options.className = "form-row";
+        for (const letter of ["A", "B", "C", "D"]) {
+            options.append(field(`Option ${letter}`, `option${letter}`, "textarea", { rows: 2, maxLength: 5000, required: true }));
+        }
+        card.append(options);
+        const answerRow = document.createElement("div");
+        answerRow.className = "form-row";
+        answerRow.append(
+            field("Correct answer", "correctAnswer", "select"),
+            field("Difficulty", "difficulty", "select")
+        );
+        const difficulty = answerRow.querySelector('[data-field="difficulty"]');
+        ["unspecified", "easy", "medium", "hard"].forEach((value) => difficulty.add(new Option(value[0].toUpperCase() + value.slice(1), value)));
+        card.append(answerRow, field("Explanation or marking notes", "explanation", "textarea", { rows: 2, maxLength: 12000 }));
+
+        const advanced = document.createElement("details");
+        advanced.className = "question-set-advanced";
+        const summary = document.createElement("summary");
+        summary.textContent = "Passage, image, and table (optional)";
+        advanced.append(summary);
+        advanced.append(field("Passage text", "passage", "textarea", { rows: 4, maxLength: 30000 }));
+        advanced.append(field("Passage instructions", "passageInstructions", "textarea", { rows: 2, maxLength: 12000 }));
+        const mediaRow = document.createElement("div");
+        mediaRow.className = "form-row";
+        mediaRow.append(
+            field("Question image or diagram", "image", "input", { type: "file", accept: "image/png,image/jpeg,image/webp,image/svg+xml" }),
+            field("Image description", "imageCaption", "input", { maxLength: 240 })
+        );
+        advanced.append(mediaRow, field("Table data (JSON with headers and rows)", "tableData", "textarea", { rows: 3, placeholder: '{"headers":["Item","Value"],"rows":[["A","10"]]}' }));
+        card.append(advanced);
+        container.append(card);
+    }
+
+    function previewQuestionSet() {
+        state.questionSetPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
+        state.questionSetPreviewUrls = [];
+        const preview = byId("questionSetPreview");
+        preview.replaceChildren();
+        const cards = [...byId("questionSetRows").children];
+        if (!cards.length) throw new Error("Add at least one question before previewing.");
+        const heading = document.createElement("h4");
+        heading.textContent = `${subjectNames[byId("questionSetSubject").value]} question set`;
+        preview.append(heading);
+        cards.forEach((card, index) => {
+            const get = (name) => card.querySelector(`[data-field="${name}"]`);
+            const item = document.createElement("article");
+            item.className = "question-set-preview-item";
+            const title = document.createElement("strong");
+            title.textContent = `Question ${get("questionNumber").value || index + 1}`;
+            item.append(title);
+            for (const [field, className] of [["passage", "question-preview-passage"], ["passageInstructions", "question-preview-instruction"], ["instruction", "question-preview-instruction"], ["prompt", "question-preview-prompt"]]) {
+                const value = get(field).value.trim();
+                if (!value) continue;
+                const text = document.createElement(field === "passage" ? "blockquote" : "p");
+                text.className = className;
+                text.textContent = value;
+                item.append(text);
+            }
+            const imageFile = get("image").files[0];
+            if (imageFile) {
+                const image = document.createElement("img");
+                const url = URL.createObjectURL(imageFile);
+                state.questionSetPreviewUrls.push(url);
+                image.src = url;
+                image.alt = get("imageCaption").value.trim() || `Preview image for question ${index + 1}`;
+                item.append(image);
+            }
+            if (get("tableData").value.trim()) {
+                const table = document.createElement("pre");
+                table.textContent = get("tableData").value;
+                item.append(table);
+            }
+            const listElement = document.createElement("ol");
+            listElement.type = "A";
+            for (const letter of ["A", "B", "C", "D"]) {
+                const option = document.createElement("li");
+                option.textContent = get(`option${letter}`).value.trim() || "(Option missing)";
+                listElement.append(option);
+            }
+            item.append(listElement);
+            const note = document.createElement("small");
+            note.textContent = `${get("type").selectedOptions[0].textContent} · ${get("marks").value || "0"} mark(s) · correct answer: ${get("correctAnswer").value || "not selected"}`;
+            item.append(note);
+            preview.append(item);
+        });
+        preview.hidden = false;
+        preview.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    async function saveQuestionSet() {
+        const cards = [...byId("questionSetRows").children];
+        if (!cards.length) throw new Error("Add at least one question to the subject set.");
+        const subject = byId("questionSetSubject").value;
+        const examId = byId("questionSetExam").value;
+        const savedIds = [];
+        const savedCards = [];
+        const errors = [];
+        const numbers = new Set();
+        const saveButton = byId("saveQuestionSet");
+        saveButton.disabled = true;
+        try {
+            for (const [index, card] of cards.entries()) {
+                const get = (name) => card.querySelector(`[data-field="${name}"]`);
+                if (!card.querySelector('[data-field="prompt"]').value.trim()
+                    || ["A", "B", "C", "D"].some((letter) => !get(`option${letter}`).value.trim())
+                    || !get("correctAnswer").value
+                    || !Number(get("marks").value)) {
+                    errors.push(`Question card ${index + 1}: fill the question, all four options, correct answer, and marks.`);
+                    continue;
+                }
+                const numberValue = get("questionNumber").value ? Number(get("questionNumber").value) : null;
+                if (numberValue !== null && (!Number.isInteger(numberValue) || numberValue < 1 || numberValue > 1000 || numbers.has(numberValue))) {
+                    errors.push(`Question card ${index + 1}: question number is invalid or duplicated in this set.`);
+                    continue;
+                }
+                if (numberValue !== null) numbers.add(numberValue);
+                let tableData = null;
+                if (get("tableData").value.trim()) {
+                    try {
+                        tableData = JSON.parse(get("tableData").value);
+                        if (!Array.isArray(tableData.headers) || !Array.isArray(tableData.rows)) throw new Error();
+                    } catch {
+                        errors.push(`Question card ${index + 1}: table data must be valid JSON with headers and rows.`);
+                        continue;
+                    }
+                }
+                try {
+                    let imagePath = null;
+                    const image = get("image").files[0];
+                    if (image) {
+                        const form = new FormData();
+                        form.append("image", image);
+                        const upload = await api.upload("/admin/questions/assets", form);
+                        imagePath = upload.path;
+                    }
+                    const body = {
+                        subject,
+                        questionNumber: numberValue,
+                        topic: get("topic").value.trim() || null,
+                        type: get("type").value,
+                        prompt: get("prompt").value.trim(),
+                        instruction: get("instruction").value,
+                        passage: get("passage").value.trim() || null,
+                        passageInstructions: get("passageInstructions").value,
+                        imagePath,
+                        imageCaption: get("imageCaption").value.trim() || null,
+                        tableData,
+                        options: Object.fromEntries(["A", "B", "C", "D"].map((letter) => [letter, get(`option${letter}`).value.trim()])),
+                        correctAnswer: get("correctAnswer").value,
+                        explanation: get("explanation").value,
+                        marks: Number(get("marks").value),
+                        difficulty: get("difficulty").value,
+                        published: false
+                    };
+                    const result = await api.post("/admin/questions", body);
+                    savedIds.push(result.id);
+                    savedCards.push(card);
+                } catch (error) {
+                    errors.push(`Question card ${index + 1}: ${error.message}`);
+                }
+            }
+            let assignmentMessage = "";
+            if (examId && savedIds.length) {
+                try {
+                    const assigned = await api.post(`/admin/exams/${encodeURIComponent(examId)}/questions`, { questionIds: savedIds });
+                    assignmentMessage = ` ${assigned.assigned} question(s) assigned to the selected examination.`;
+                } catch (error) {
+                    assignmentMessage = ` Drafts were saved but assignment failed: ${error.message}`;
+                }
+            }
+            byId("questionSetStatus").textContent = `${savedIds.length} draft(s) saved; ${errors.length} row(s) need correction or failed.${assignmentMessage}${errors.length ? ` ${errors[0]}` : ""}`;
+            if (savedIds.length) {
+                savedCards.forEach((card) => card.remove());
+                if (!byId("questionSetRows").children.length) addQuestionSetRow();
+                byId("questionSetPreview").hidden = true;
+                await loadQuestions();
+            }
+        } finally {
+            saveButton.disabled = false;
+        }
     }
 
     async function saveQuestion(event) {
@@ -628,9 +955,12 @@
 
         const question = {
             subject: byId("editorSubject").value,
+            questionNumber: byId("editorQuestionNumber").value ? Number(byId("editorQuestionNumber").value) : null,
             type: byId("editorType").value,
             topic: byId("editorTopic").value.trim() || null,
             passage: byId("editorPassage").value.trim() || null,
+            passageInstructions: byId("editorPassageInstructions").value,
+            instruction: byId("editorQuestionInstruction").value,
             prompt: byId("editorQuestion").value.trim(),
             tableData: null,
             imagePath: imagePath || null,
@@ -751,6 +1081,24 @@
         });
     }
 
+    function moveSelectedOptions(select, direction) {
+        const options = [...select.options];
+        if (direction < 0) {
+            for (let index = 1; index < options.length; index += 1) {
+                if (options[index].selected && !options[index - 1].selected) {
+                    [options[index - 1], options[index]] = [options[index], options[index - 1]];
+                }
+            }
+        } else {
+            for (let index = options.length - 2; index >= 0; index -= 1) {
+                if (options[index].selected && !options[index + 1].selected) {
+                    [options[index], options[index + 1]] = [options[index + 1], options[index]];
+                }
+            }
+        }
+        select.replaceChildren(...options);
+    }
+
     function localDateTime(value) {
         if (!value) return "";
         const parsed = new Date(value);
@@ -762,10 +1110,18 @@
 
     function resetScheduledExamForm() {
         byId("examScheduleForm").reset();
+        hideScheduledExamPreview();
         byId("scheduledExamId").value = "";
         byId("cancelScheduledExamEdit").hidden = true;
         byId("examScheduleForm").querySelector('[data-schedule-status="scheduled"]').textContent = "Save as scheduled";
+        byId("calculatorRulesGroup").hidden = !byId("scheduledExamCalculator").checked;
         updateSubjectQuestionTotal();
+    }
+
+    function hideScheduledExamPreview() {
+        const preview = byId("scheduledExamPreview");
+        preview.replaceChildren();
+        preview.hidden = true;
     }
 
     async function loadExams() {
@@ -778,11 +1134,12 @@
         const examinations = list(examPayload, "examinations");
         const candidates = list(candidatePayload, "candidates");
         const cohorts = list(cohortPayload, "cohorts");
+        state.questionBank = list(questionPayload, "questions");
         state.examinations = examinations;
         populateSelect("scheduledExamCandidates", candidates, (item) => `${item.fullName} <${item.email}>`);
         populateSelect("cohortCandidates", candidates, (item) => `${item.fullName} <${item.email}>`);
         populateSelect("scheduledExamCohorts", cohorts, (item) => item.name);
-        populateSelect("scheduledExamQuestions", list(questionPayload, "questions").filter((item) => item.published), (item) => `${subjectNames[item.subject] || item.subject} · ${item.prompt.slice(0, 100)}`);
+        populateSelect("scheduledExamQuestions", state.questionBank, (item) => `${subjectNames[item.subject] || item.subject} · ${item.questionNumber ? `#${item.questionNumber} · ` : ""}${item.published ? "" : "(draft) · "}${item.prompt.slice(0, 100)}`);
 
         const rows = examinations.map((exam) => {
             const actions = [];
@@ -828,7 +1185,7 @@
         if (!state.credentials.length) {
             const row = document.createElement("tr");
             const cell = textCell("No examination credentials have been issued.");
-            cell.colSpan = 9;
+            cell.colSpan = 10;
             row.append(cell);
             body.append(row);
             return;
@@ -853,12 +1210,19 @@
             row.append(pinCell);
             row.append(textCell(`${date(credential.validFrom)} – ${date(credential.validUntil)}`));
             row.append(textCell(credential.status));
+            row.append(textCell(credential.checkinAt
+                ? `Checked in ${date(credential.checkinAt)}`
+                : "Not checked in"));
             row.append(textCell(credential.emailStatus === "not_sent" ? "Not sent" : credential.emailStatus));
 
             const actionsCell = document.createElement("td");
             const actions = document.createElement("div");
             actions.className = "admin-result-actions";
-            if (pin) actions.append(button("Copy PIN", "copy-exam-pin", credential.candidateId, "button-outline"));
+            actions.append(button("Copy number", "copy-exam-number", credential.candidateId, "button-outline"));
+            if (pin) {
+                actions.append(button("Copy PIN", "copy-exam-pin", credential.candidateId, "button-outline"));
+                actions.append(button("Copy credentials", "copy-exam-credentials", credential.candidateId, "button-outline"));
+            }
             if (credential.status === "issued") actions.append(button("Revoke", "revoke-exam-credential", credential.id, "button-outline"));
             actionsCell.append(actions);
             row.append(actionsCell);
@@ -888,6 +1252,42 @@
         state.credentials = list(payload, "credentials");
         populateSelect("credentialCandidateSelect", list(candidatePayload, "candidates"), (item) => `${item.fullName} <${item.email}>`);
         renderCredentialRows();
+    }
+
+    async function loadExamSecurityLog() {
+        const examId = state.activeCredentialExamId;
+        if (!examId) throw new Error("Select an examination before viewing its check-in log.");
+        const body = byId("examSecurityLogBody");
+        body.replaceChildren();
+        const payload = await api.get(`/admin/exams/${encodeURIComponent(examId)}/check-ins`);
+        const records = [
+            ...(payload.checkins || []).map((item) => ({
+                candidate: `${item.candidateName}${item.candidateNumber ? ` · ${item.candidateNumber}` : ""}`,
+                event: "Instructions acknowledged",
+                details: "Candidate confirmed examination details and instructions.",
+                time: item.confirmedAt
+            })),
+            ...(payload.events || []).filter((item) => item.type !== "checkin_confirmed").map((item) => ({
+                candidate: `${item.candidateName}${item.candidateNumber ? ` · ${item.candidateNumber}` : ""}`,
+                event: item.type.replaceAll("_", " "),
+                details: item.details?.message || "—",
+                time: item.occurredAt
+            }))
+        ].sort((a, b) => new Date(b.time) - new Date(a.time));
+        if (!records.length) {
+            const row = document.createElement("tr");
+            const cell = textCell("No check-in or security events recorded.");
+            cell.colSpan = 4;
+            row.append(cell);
+            body.append(row);
+        } else {
+            records.forEach((item) => {
+                const row = document.createElement("tr");
+                [item.candidate, item.event, item.details, date(item.time)].forEach((value) => row.append(textCell(value)));
+                body.append(row);
+            });
+        }
+        byId("examSecurityLogPanel").hidden = false;
     }
 
     async function generateExamCredentials() {
@@ -962,6 +1362,10 @@
         const body = {
             name: byId("scheduledExamName").value.trim(),
             description: byId("scheduledExamDescription").value.trim(),
+            venue: byId("scheduledExamVenue").value.trim() || "Online examination",
+            checkinRequired: byId("scheduledExamCheckinRequired").checked,
+            fullscreenRequired: byId("scheduledExamFullscreenRequired").checked,
+            tabWarningEnabled: byId("scheduledExamTabWarning").checked,
             instructions: byId("scheduledExamInstructions").value.trim(),
             startsAt: new Date(startsAtValue).toISOString(),
             closesAt: new Date(closesAtValue).toISOString(),
@@ -970,6 +1374,13 @@
             subjectQuestionCounts,
             questionIds: selectedValues(byId("scheduledExamQuestions")),
             calculatorAllowed: byId("scheduledExamCalculator").checked,
+            calculatorType: byId("scheduledExamCalculatorType").value,
+            calculatorFunctions: [...document.querySelectorAll("[data-calculator-function-choice]:checked")].map((item) => item.dataset.calculatorFunctionChoice),
+            subjectRules: Object.fromEntries(subjects.map((subject) => [subject, {
+                instructions: document.querySelector(`[data-subject-instructions="${subject}"]`).value,
+                timeAllocationMinutes: document.querySelector(`[data-subject-time="${subject}"]`).value || null,
+                negativeMarking: Number(document.querySelector(`[data-subject-negative="${subject}"]`).value || 0)
+            }])),
             randomizeQuestions: byId("scheduledExamRandomizeQuestions").checked,
             randomizeOptions: byId("scheduledExamRandomizeOptions").checked,
             subjects,
@@ -988,6 +1399,104 @@
         } finally {
             submitButtons.forEach((buttonElement) => { buttonElement.disabled = false; });
         }
+    }
+
+    function previewScheduledExam() {
+        const preview = byId("scheduledExamPreview");
+        preview.replaceChildren();
+        const questionIds = selectedValues(byId("scheduledExamQuestions"));
+        if (!questionIds.length) {
+            const note = document.createElement("p");
+            note.textContent = "No fixed question set is selected. Automatic assembly cannot be previewed as an exact paper.";
+            preview.append(note);
+            preview.hidden = false;
+            return;
+        }
+        const questionMap = new Map(state.questionBank.map((question) => [question.id, question]));
+        const questions = questionIds.map((id) => questionMap.get(id)).filter(Boolean);
+        const title = document.createElement("h3");
+        title.textContent = byId("scheduledExamName").value.trim() || "Examination paper preview";
+        preview.append(title);
+        const expectedCount = Number(byId("scheduledExamQuestionCount").value) || 0;
+        if (questions.length !== expectedCount) {
+            const note = document.createElement("p");
+            note.className = "question-preview-warning";
+            note.textContent = `Previewing ${questions.length} currently selected question(s) of ${expectedCount}. Complete the assigned set before publishing.`;
+            preview.append(note);
+        }
+        const actualSubjectCounts = new Map();
+        questions.forEach((question) => actualSubjectCounts.set(question.subject, (actualSubjectCounts.get(question.subject) || 0) + 1));
+        document.querySelectorAll('input[name="scheduledSubject"]:checked').forEach((checkbox) => {
+            const expected = Number(document.querySelector(`[data-subject-count="${checkbox.value}"]`).value) || 0;
+            const actual = actualSubjectCounts.get(checkbox.value) || 0;
+            if (actual !== expected) {
+                const note = document.createElement("p");
+                note.className = "question-preview-warning";
+                note.textContent = `${subjectNames[checkbox.value] || checkbox.value}: ${actual} selected of ${expected} configured.`;
+                preview.append(note);
+            }
+        });
+        const instructionText = byId("scheduledExamInstructions").value;
+        if (instructionText) {
+            const section = document.createElement("section");
+            const title = document.createElement("h4");
+            title.textContent = "General candidate instructions";
+            const text = document.createElement("p");
+            text.textContent = instructionText;
+            section.append(title, text);
+            preview.append(section);
+        }
+        questions.forEach((question, index) => {
+            const card = document.createElement("article");
+            card.className = "scheduled-exam-preview-question";
+            const heading = document.createElement("h4");
+            heading.textContent = `${index + 1}. ${subjectNames[question.subject] || question.subject}${question.questionNumber ? ` · Question ${question.questionNumber}` : ""}${question.published ? "" : " · Draft (approval required)"}`;
+            card.append(heading);
+            const ruleText = document.querySelector(`[data-subject-instructions="${question.subject}"]`)?.value || "";
+            if (ruleText) {
+                const rule = document.createElement("p");
+                rule.className = "question-preview-instruction";
+                rule.textContent = ruleText;
+                card.append(rule);
+            }
+            if (question.passage) {
+                const passage = document.createElement("blockquote");
+                passage.textContent = question.passage;
+                card.append(passage);
+            }
+            for (const instruction of [question.passageInstructions, question.instruction]) {
+                if (!instruction) continue;
+                const note = document.createElement("p");
+                note.className = "question-preview-instruction";
+                note.textContent = instruction;
+                card.append(note);
+            }
+            const prompt = document.createElement("p");
+            prompt.textContent = question.prompt;
+            card.append(prompt);
+            if (question.imageUrl) {
+                const image = document.createElement("img");
+                image.src = question.imageUrl;
+                image.alt = question.imageCaption || `Question ${index + 1} image`;
+                card.append(image);
+            }
+            if (question.tableData) {
+                const table = document.createElement("pre");
+                table.textContent = JSON.stringify(question.tableData, null, 2);
+                card.append(table);
+            }
+            const options = document.createElement("ol");
+            options.type = "A";
+            for (const letter of ["A", "B", "C", "D"]) {
+                const option = document.createElement("li");
+                option.textContent = question.options?.[letter] || question.options?.[letter.toLowerCase()] || "";
+                options.append(option);
+            }
+            card.append(options);
+            preview.append(card);
+        });
+        preview.hidden = false;
+        preview.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
     function updateSubjectQuestionTotal() {
@@ -1026,6 +1535,10 @@
         byId("scheduledExamId").value = exam.id;
         byId("scheduledExamName").value = exam.name;
         byId("scheduledExamDescription").value = exam.description || "";
+        byId("scheduledExamVenue").value = exam.venue || "Online examination";
+        byId("scheduledExamCheckinRequired").checked = exam.checkinRequired !== false;
+        byId("scheduledExamFullscreenRequired").checked = Boolean(exam.fullscreenRequired);
+        byId("scheduledExamTabWarning").checked = exam.tabWarningEnabled !== false;
         byId("scheduledExamInstructions").value = exam.instructions || "";
         byId("scheduledExamStartsAt").value = localDateTime(exam.startsAt);
         byId("scheduledExamClosesAt").value = localDateTime(exam.closesAt);
@@ -1041,7 +1554,22 @@
         [...byId("scheduledExamQuestions").options].forEach((option) => {
             option.selected = selectedQuestionIds.has(option.value);
         });
+        const orderedSelectedOptions = (exam.questionIds || [])
+            .map((id) => [...byId("scheduledExamQuestions").options].find((option) => option.value === id))
+            .filter(Boolean);
+        byId("scheduledExamQuestions").prepend(...orderedSelectedOptions);
         byId("scheduledExamCalculator").checked = Boolean(exam.calculatorAllowed);
+        byId("scheduledExamCalculatorType").value = exam.calculatorType || "scientific";
+        document.querySelectorAll("[data-calculator-function-choice]").forEach((input) => {
+            input.checked = (exam.calculatorFunctions || []).includes(input.dataset.calculatorFunctionChoice);
+        });
+        for (const subject of ["english", "biology", "chemistry", "physics"]) {
+            const rule = exam.subjectRules?.[subject] || {};
+            document.querySelector(`[data-subject-instructions="${subject}"]`).value = rule.instructions || "";
+            document.querySelector(`[data-subject-time="${subject}"]`).value = rule.timeAllocationMinutes || "";
+            document.querySelector(`[data-subject-negative="${subject}"]`).value = rule.negativeMarking ?? 0;
+        }
+        byId("calculatorRulesGroup").hidden = !exam.calculatorAllowed;
         byId("scheduledExamRandomizeQuestions").checked = Boolean(exam.randomizeQuestions);
         byId("scheduledExamRandomizeOptions").checked = Boolean(exam.randomizeOptions);
         for (const [selectId, selected] of [
@@ -1262,10 +1790,14 @@
     // --------------------------------------------------
 
     async function loadEmails() {
-        const payload = await api.get("/admin/emails", {
-            search: byId("emailSearch").value.trim(),
-            status: byId("emailStatusFilter").value
-        });
+        const [payload, candidatePayload] = await Promise.all([
+            api.get("/admin/emails", {
+                search: byId("emailSearch").value.trim(),
+                status: byId("emailStatusFilter").value
+            }),
+            api.get("/admin/candidates")
+        ]);
+        populateSelect("emailCandidateRecipients", list(candidatePayload, "candidates"), (item) => `${item.fullName} <${item.email}>`);
 
         const rows = list(payload, "emails").map((item) => {
             return rowWithActions(
@@ -1273,11 +1805,13 @@
                     item.candidateName,
                     item.recipient,
                     item.emailType,
-                    date(item.sentAt),
-                    item.status,
-                    item.reference
+                    item.subject,
+                    date(item.sentAt || item.createdAt),
+                    item.status === "sent" ? "Accepted by provider" : item.status,
+                    item.reference,
+                    item.error || "—"
                 ],
-                item.status === "failed"
+                item.status === "failed" && ["admin_result_notice", "result_published"].includes(item.emailType)
                     ? [
                         {
                             label: "Retry",
@@ -1294,7 +1828,67 @@
             "emailTableBody",
             rows,
             "No email deliveries found.",
-            7
+            9
+        );
+    }
+
+    function sanitizedEmailPreview(source) {
+        const permitted = new Set(["P", "BR", "STRONG", "B", "EM", "I", "U", "UL", "OL", "LI", "BLOCKQUOTE", "H2", "H3"]);
+        const parsed = new DOMParser().parseFromString(String(source || ""), "text/html");
+        const clean = (node, parent) => {
+            for (const child of [...node.childNodes]) {
+                if (child.nodeType === Node.TEXT_NODE) {
+                    parent.append(document.createTextNode(child.nodeValue || ""));
+                } else if (child.nodeType === Node.ELEMENT_NODE) {
+                    if (permitted.has(child.tagName)) {
+                        const element = document.createElement(child.tagName.toLowerCase());
+                        parent.append(element);
+                        clean(child, element);
+                    } else {
+                        clean(child, parent);
+                    }
+                }
+            }
+        };
+        const output = document.createElement("div");
+        clean(parsed.body, output);
+        return output.innerHTML;
+    }
+
+    function previewAdminEmail() {
+        byId("emailPreviewSubject").textContent = byId("adminEmailSubject").value.trim() || "(No subject)";
+        byId("emailPreviewContent").innerHTML = sanitizedEmailPreview(byId("emailBodyText").innerHTML);
+        byId("emailPreviewPanel").hidden = false;
+        byId("emailPreviewPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function sendAdminEmail() {
+        const candidateIds = selectedValues(byId("emailCandidateRecipients"));
+        const recipient = byId("adminEmailRecipient").value.trim();
+        const subject = byId("adminEmailSubject").value.trim();
+        const bodyHtml = sanitizedEmailPreview(byId("emailBodyText").innerHTML);
+        const recipientCount = candidateIds.length + (recipient ? 1 : 0);
+        if (!recipientCount) throw new Error("Enter an email address or select at least one candidate.");
+        if (!subject) throw new Error("Enter an email subject.");
+        if (!byId("emailBodyText").textContent.trim()) throw new Error("Enter an email message.");
+        confirmAction(
+            `Send this email to ${recipientCount} recipient(s)?`,
+            "The provider's accepted status is not a delivery confirmation. Delivery updates appear in the activity log when available.",
+            async () => {
+                const buttonElement = byId("sendAdminEmail");
+                buttonElement.disabled = true;
+                byId("adminEmailSendStatus").textContent = "Sending email...";
+                try {
+                    const response = await api.post("/admin/emails/send", { candidateIds, recipient, subject, html: bodyHtml });
+                    const accepted = (response.results || []).filter((item) => item.status === "sent").length;
+                    const failed = (response.results || []).length - accepted;
+                    const logWarnings = (response.results || []).filter((item) => item.warning).length;
+                    byId("adminEmailSendStatus").textContent = `${accepted} accepted by the provider; ${failed} failed; ${logWarnings} activity-log update warning(s). Accepted is not the same as delivered.`;
+                    await loadEmails();
+                } finally {
+                    buttonElement.disabled = false;
+                }
+            }
         );
     }
 
@@ -1366,7 +1960,32 @@
     // --------------------------------------------------
 
     async function handleAction(action, id) {
-        if (action === "toggle-candidate") {
+        if (action === "edit-candidate-contact") {
+            const candidate = state.candidatesById.get(id);
+            if (!candidate) throw new Error("Candidate details are no longer available. Refresh the candidate list.");
+            const fullName = prompt("Full legal name:", candidate.fullName);
+            if (fullName === null) return;
+            const phoneNumber = prompt("Primary phone number:", candidate.phoneNumber || "");
+            if (phoneNumber === null) return;
+            const whatsappNumber = prompt("WhatsApp number (optional):", candidate.whatsappNumber || "");
+            if (whatsappNumber === null) return;
+            const institution = prompt("Institution or school (optional):", candidate.institution || "");
+            if (institution === null) return;
+            const verifyPhone = Boolean(phoneNumber && confirm("Have you independently verified this primary phone number?"));
+            const verifyWhatsapp = Boolean(whatsappNumber && confirm("Have you independently verified this WhatsApp number?"));
+            const whatsappUpdatesConsent = Boolean(whatsappNumber && candidate.whatsappUpdatesConsent);
+            await api.put(`/admin/candidates/${encodeURIComponent(id)}/contact`, {
+                fullName,
+                phoneNumber,
+                whatsappNumber,
+                institution,
+                whatsappUpdatesConsent,
+                verifyPhone,
+                verifyWhatsapp
+            });
+            alert("Candidate details updated and audited.", "success");
+            await loadCandidates();
+        } else if (action === "toggle-candidate") {
             confirmAction(
                 "Change candidate access?",
                 "This change affects the candidate's ability to sign in.",
@@ -1379,24 +1998,27 @@
                 }
             );
 
-        } else if (action === "edit-question") {
+        } else if (action === "edit-question" || action === "duplicate-question") {
             const response = await api.get(
                 `/admin/questions/${encodeURIComponent(id)}`
             );
 
             const question = response.question || response;
 
-            byId("questionId").value = question.id;
+            byId("questionId").value = action === "duplicate-question" ? "" : question.id;
 
             byId("questionEditorTitle").textContent =
-                "Edit examination question";
+                action === "duplicate-question" ? "Duplicate examination question" : "Edit examination question";
 
             byId("editorSubject").value = question.subject;
+                byId("editorQuestionNumber").value = question.questionNumber || "";
             byId("editorType").value = question.type;
             byId("editorDifficulty").value = question.difficulty || "unspecified";
 
             byId("editorPassage").value =
                 question.passage || "";
+            byId("editorPassageInstructions").value = question.passageInstructions || "";
+            byId("editorQuestionInstruction").value = question.instruction || "";
 
             byId("editorQuestion").value =
                 question.prompt || "";
@@ -1437,7 +2059,7 @@
                 question.explanation || "";
 
             byId("editorPublished").checked =
-                Boolean(question.published);
+                action !== "duplicate-question" && Boolean(question.published);
 
             byId("passageEditorGroup").hidden =
                 question.type !== "passage";
@@ -1458,6 +2080,17 @@
                         `/admin/questions/${encodeURIComponent(id)}/toggle-publication`
                     );
 
+                    await loadQuestions();
+                }
+            );
+
+        } else if (action === "delete-question") {
+            confirmAction(
+                "Delete this question?",
+                "Questions assigned to an examination or used in an attempt cannot be deleted.",
+                async () => {
+                    await api.delete(`/admin/questions/${encodeURIComponent(id)}`);
+                    alert("Question deleted from the private examination bank.", "success");
                     await loadQuestions();
                 }
             );
@@ -1515,6 +2148,20 @@
             if (!credential?.pin) throw new Error("This PIN is no longer visible. Regenerate the credential to reveal a new PIN.");
             await navigator.clipboard.writeText(credential.pin);
             byId("credentialEmailStatus").textContent = "PIN copied to clipboard.";
+
+        } else if (action === "copy-exam-number" || action === "copy-exam-credentials") {
+            const credential = state.credentials.find((item) => item.candidateId === id);
+            if (!credential) throw new Error("The examination credential could not be found.");
+            const number = credential.examinationNumber;
+            if (action === "copy-exam-credentials") {
+                const generated = state.generatedCredentials.get(`${state.activeCredentialExamId}:${id}`);
+                if (!generated?.pin) throw new Error("This PIN is no longer visible. Regenerate the credential to reveal a new PIN.");
+                await navigator.clipboard.writeText(`Examination number: ${number}\nPIN: ${generated.pin}`);
+                byId("credentialEmailStatus").textContent = "Examination number and PIN copied to clipboard.";
+            } else {
+                await navigator.clipboard.writeText(number);
+                byId("credentialEmailStatus").textContent = "Examination number copied to clipboard.";
+            }
         }
     }
 
@@ -1527,7 +2174,7 @@
             ...byId("candidateTableBody").querySelectorAll("tr")
         ].map((row) => {
             return [...row.cells]
-                .slice(0, 5)
+                .slice(0, 7)
                 .map((cell) => cell.textContent.trim());
         });
 
@@ -1627,6 +2274,15 @@
         byId("downloadQuestionTemplate").addEventListener("click", downloadQuestionTemplate);
         byId("previewQuestionImport").addEventListener("click", () => previewQuestionImport().catch(handleError));
         byId("commitQuestionImport").addEventListener("click", () => commitQuestionImport().catch(handleError));
+        byId("addQuestionSetRow").addEventListener("click", addQuestionSetRow);
+        byId("saveQuestionSet").addEventListener("click", () => saveQuestionSet().catch(handleError));
+        byId("previewQuestionSet").addEventListener("click", () => {
+            try {
+                previewQuestionSet();
+            } catch (error) {
+                handleError(error);
+            }
+        });
 
         byId("resultSearch").addEventListener(
             "input",
@@ -1647,6 +2303,17 @@
             "change",
             () => loadEmails().catch(handleError)
         );
+
+        byId("previewAdminEmail").addEventListener("click", previewAdminEmail);
+        byId("sendAdminEmail").addEventListener("click", () => {
+            sendAdminEmail().catch(handleError);
+        });
+        document.querySelectorAll("[data-email-format]").forEach((buttonElement) => {
+            buttonElement.addEventListener("click", () => {
+                byId("emailBodyText").focus();
+                document.execCommand(buttonElement.dataset.emailFormat, false);
+            });
+        });
 
         [
             "recentSubmissions",
@@ -1675,6 +2342,9 @@
 
             byId("questionId").value = "";
             currentImagePath = null;
+            byId("editorQuestionNumber").value = "";
+            byId("editorPassageInstructions").value = "";
+            byId("editorQuestionInstruction").value = "";
 
             byId("questionEditorTitle").textContent =
                 "Add examination question";
@@ -1765,6 +2435,11 @@
         );
 
         byId("cancelScheduledExamEdit").addEventListener("click", resetScheduledExamForm);
+        byId("previewScheduledExam").addEventListener("click", previewScheduledExam);
+        byId("examScheduleForm").addEventListener("input", hideScheduledExamPreview);
+        byId("examScheduleForm").addEventListener("change", hideScheduledExamPreview);
+        byId("moveScheduledQuestionUp").addEventListener("click", () => moveSelectedOptions(byId("scheduledExamQuestions"), -1));
+        byId("moveScheduledQuestionDown").addEventListener("click", () => moveSelectedOptions(byId("scheduledExamQuestions"), 1));
         document.querySelectorAll('input[name="scheduledSubject"], [data-subject-count]').forEach((input) => {
             input.addEventListener("change", updateSubjectQuestionTotal);
             input.addEventListener("input", updateSubjectQuestionTotal);
@@ -1773,6 +2448,7 @@
         byId("closeCredentialPanel").addEventListener("click", () => {
             byId("examCredentialPanel").hidden = true;
         });
+        byId("loadExamSecurityLog").addEventListener("click", () => loadExamSecurityLog().catch(handleError));
         byId("generateCredentialsButton").addEventListener("click", () => {
             generateExamCredentials().catch(handleError);
         });
@@ -1996,6 +2672,7 @@
             );
 
             bind();
+            if (!byId("questionSetRows").children.length) addQuestionSetRow();
 
             await loadOverview();
 

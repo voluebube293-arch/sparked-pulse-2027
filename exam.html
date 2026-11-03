@@ -66,6 +66,12 @@
 
             </div>
 
+            <button type="button" class="calculator-launcher" id="calculatorLauncher" hidden aria-expanded="false">
+                SPARK 827 CALCULATOR
+            </button>
+            <button type="button" id="fullscreenExamButton" class="exam-menu-button" hidden aria-label="Enter full-screen examination mode">Full screen</button>
+            <span id="examSecurityNotice" class="exam-security-notice" role="status" hidden></span>
+
             <button
                 type="button"
                 class="exam-menu-button"
@@ -117,6 +123,10 @@
 
     </nav>
 
+    <details class="exam-instructions-disclosure" id="examInstructionsDisclosure" hidden>
+        <summary>Examination instructions</summary>
+        <div id="examInstructionsText"></div>
+    </details>
 
     <!-- MAIN EXAMINATION WORKSPACE -->
     <main class="exam-workspace">
@@ -174,6 +184,7 @@
                     </button>
                 </div>
 
+                <div class="passage-instruction" id="passageInstruction" hidden></div>
                 <div class="passage-content" id="passageContent">
                     <!-- Passage loaded dynamically -->
                 </div>
@@ -184,6 +195,7 @@
             <!-- QUESTION CONTENT -->
             <section class="question-content-panel">
 
+                <div class="subject-exam-instructions" id="subjectExamInstructions" hidden></div>
                 <div class="question-instruction" id="questionInstruction">
                     Choose the most appropriate option.
                 </div>
@@ -459,6 +471,65 @@
 
     </main>
 
+    <section class="scientific-calculator" id="scientificCalculator" role="dialog" aria-label="SPARK 827 CALCULATOR" hidden>
+        <header class="calculator-titlebar" id="calculatorTitlebar">
+            <strong>SPARK 827 CALCULATOR</strong>
+            <div class="calculator-window-actions">
+                <button type="button" id="calculatorMinimize" aria-label="Minimize calculator">−</button>
+                <button type="button" id="calculatorExpand" aria-label="Expand calculator" aria-pressed="false">□</button>
+                <button type="button" id="calculatorClose" aria-label="Close calculator">×</button>
+            </div>
+        </header>
+        <div class="calculator-content" id="calculatorContent">
+            <div class="calculator-mode-row">
+                <span id="calculatorModeLabel">EXAM CALCULATOR</span>
+                <button type="button" data-calc-action="angle" id="calculatorAngleMode">DEG</button>
+            </div>
+            <input id="calculatorDisplay" class="calculator-display" value="0" aria-label="Calculator display" inputmode="decimal" autocomplete="off" spellcheck="false">
+            <div class="calculator-keypad" id="calculatorKeypad">
+                <button type="button" data-calc-action="memory-clear" data-calculator-function="memory">MC</button>
+                <button type="button" data-calc-action="memory-recall" data-calculator-function="memory">MR</button>
+                <button type="button" data-calc-action="memory-add" data-calculator-function="memory">M+</button>
+                <button type="button" data-calc-action="memory-subtract" data-calculator-function="memory">M−</button>
+                <button type="button" data-calc-action="memory-store" data-calculator-function="memory">MS</button>
+                <button type="button" data-calc-action="clear">AC</button>
+                <button type="button" data-calc-action="delete">DEL</button>
+                <button type="button" data-calc-value="(">(</button>
+                <button type="button" data-calc-value=")">)</button>
+                <button type="button" data-calc-action="insert" data-calc-value="%" data-calculator-function="percent">%</button>
+                <button type="button" data-calc-value="sin(" data-calculator-function="trigonometry">sin</button>
+                <button type="button" data-calc-value="cos(" data-calculator-function="trigonometry">cos</button>
+                <button type="button" data-calc-value="tan(" data-calculator-function="trigonometry">tan</button>
+                <button type="button" data-calc-value="asin(" data-calculator-function="inverse_trigonometry">sin⁻¹</button>
+                <button type="button" data-calc-value="acos(" data-calculator-function="inverse_trigonometry">cos⁻¹</button>
+                <button type="button" data-calc-value="atan(" data-calculator-function="inverse_trigonometry">tan⁻¹</button>
+                <button type="button" data-calc-value="sqrt(" data-calculator-function="square_root">√</button>
+                <button type="button" data-calc-value="^" data-calculator-function="powers">xʸ</button>
+                <button type="button" data-calc-value="log(" data-calculator-function="logarithms">log</button>
+                <button type="button" data-calc-value="ln(" data-calculator-function="logarithms">ln</button>
+                <button type="button" data-calc-value="pi" data-calculator-function="constants">π</button>
+                <button type="button" data-calc-value="e" data-calculator-function="constants">e</button>
+                <button type="button" data-calc-action="sign">±</button>
+                <button type="button" data-calc-value="7">7</button>
+                <button type="button" data-calc-value="8">8</button>
+                <button type="button" data-calc-value="9">9</button>
+                <button type="button" data-calc-value="/" class="calculator-operator">÷</button>
+                <button type="button" data-calc-value="4">4</button>
+                <button type="button" data-calc-value="5">5</button>
+                <button type="button" data-calc-value="6">6</button>
+                <button type="button" data-calc-value="*" class="calculator-operator">×</button>
+                <button type="button" data-calc-value="1">1</button>
+                <button type="button" data-calc-value="2">2</button>
+                <button type="button" data-calc-value="3">3</button>
+                <button type="button" data-calc-value="-" class="calculator-operator">−</button>
+                <button type="button" data-calc-value="0">0</button>
+                <button type="button" data-calc-value=".">.</button>
+                <button type="button" data-calc-action="evaluate" class="calculator-equals">=</button>
+                <button type="button" data-calc-value="+" class="calculator-operator">+</button>
+            </div>
+            <p class="calculator-error" id="calculatorError" role="status" aria-live="polite"></p>
+        </div>
+    </section>
 
     <!-- SUBMISSION CONFIRMATION MODAL -->
     <div
@@ -630,6 +701,7 @@
 
     <script src="js/api.js" defer></script>
     <script src="js/timer.js" defer></script>
+    <script src="js/calculator.js" defer></script>
     <script src="js/question-palette.js" defer></script>
     <script src="js/exam.js" defer></script>
 
