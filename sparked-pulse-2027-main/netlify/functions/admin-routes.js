@@ -1514,7 +1514,7 @@ async function adminRoute(request, parts, admin, user) {
                 html: `<p>Hello ${safeName},</p><p>Your SparkEd Pulse 2027 result has been published.</p><p><a href="${safeUrl}">Sign in to review your result and answers</a></p>`
             };
         } else {
-            const recipient = process.env.ADMIN_EMAIL || "voluebube293@gmail.com";
+            const recipient = process.env.ADMIN_EMAIL || "admin@example.com";
             const { data: attempt, error: attemptError } = await admin.from("attempts")
                 .select("submission_reference")
                 .eq("id", result.attempt_id)
