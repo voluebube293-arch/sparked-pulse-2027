@@ -83,6 +83,46 @@
 
         </section>
 
+        <section class="instructions-section candidate-profile-panel">
+            <div class="section-title">
+                <span class="section-overline">CANDIDATE PROFILE</span>
+                <h2>Confirm your contact information.</h2>
+                <p>Your legal name, email and SparkEd candidate number are account details. Contact updates are saved securely; phone numbers are not automatically treated as WhatsApp numbers.</p>
+            </div>
+            <form id="candidateContactForm" class="candidate-contact-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="profileCandidateNumber">SparkEd candidate number</label>
+                        <input id="profileCandidateNumber" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="profileEmail">Registered email</label>
+                        <input id="profileEmail" type="email" readonly>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="profilePhone">Primary phone number</label>
+                        <input id="profilePhone" type="tel" autocomplete="tel" maxlength="20" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="profileWhatsapp">WhatsApp number (optional)</label>
+                        <input id="profileWhatsapp" type="tel" autocomplete="tel" maxlength="20">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="profileInstitution">Institution or school (optional)</label>
+                    <input id="profileInstitution" maxlength="160">
+                </div>
+                <div class="form-checkbox">
+                    <input type="checkbox" id="profileWhatsappConsent">
+                    <label for="profileWhatsappConsent">I agree to receive examination-related updates through the WhatsApp number I entered.</label>
+                </div>
+                <button class="button button-outline" type="submit">Save contact details</button>
+                <p id="candidateContactStatus" class="admin-help-text" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+
 
         <section class="instructions-section scheduled-exams-section" id="scheduledExamsSection" hidden>
             <div class="section-title">
@@ -93,6 +133,29 @@
             <div class="scheduled-exam-list" id="scheduledExamList" aria-live="polite"></div>
         </section>
 
+        <section class="instructions-section scheduled-checkin-panel" id="scheduledCheckinPanel" hidden>
+            <div class="section-title">
+                <span class="section-overline">CANDIDATE CHECK-IN</span>
+                <h2 id="checkinExamTitle">Examination check-in</h2>
+                <p>Review your examination details and admission slip. Your examination PIN is not displayed on this document.</p>
+            </div>
+            <div id="admissionSlip" class="admission-slip"></div>
+            <div class="admission-slip-actions">
+                <button type="button" class="button button-outline" id="printAdmissionSlip">Print / Download PDF</button>
+            </div>
+            <div class="form-checkbox checkin-acknowledgement">
+                <input type="checkbox" id="checkinAcknowledge">
+                <label for="checkinAcknowledge">I have reviewed my details and admission slip, and I acknowledge the examination instructions and rules.</label>
+            </div>
+            <button type="button" class="button button-primary" id="confirmCheckin" disabled>Confirm details and check in</button>
+            <details class="report-candidate-details">
+                <summary>Some information is incorrect? Report a correction.</summary>
+                <label for="checkinCorrection">Describe the incorrect information</label>
+                <textarea id="checkinCorrection" rows="3" maxlength="1000"></textarea>
+                <button type="button" class="button button-outline" id="reportCheckinDetails">Send correction request</button>
+                <p id="checkinReportStatus" role="status"></p>
+            </details>
+        </section>
 
         <!-- EXAM DETAILS -->
         <section class="instructions-section" id="legacyExamOverview">

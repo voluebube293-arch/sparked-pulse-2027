@@ -81,7 +81,7 @@ async function getAttempt(admin, userId, options = {}) {
 async function getCandidateExams(admin, userId) {
     const [published, directAccess, cohortMembership, activeAttemptResult] = await Promise.all([
         admin.from("examinations")
-            .select("id,name,description,instructions,starts_at,closes_at,duration_minutes,question_count,calculator_allowed,status")
+            .select("id,name,description,instructions,starts_at,closes_at,duration_minutes,question_count,subject_question_counts,calculator_allowed,calculator_type,calculator_functions,venue,checkin_required,fullscreen_required,tab_warning_enabled,status")
             .eq("status", "published").order("starts_at", { ascending: true }).limit(500),
         admin.from("examination_candidate_access").select("examination_id").eq("candidate_id", userId),
         admin.from("cohort_members").select("cohort_id").eq("candidate_id", userId),
@@ -105,7 +105,7 @@ async function getCandidateExams(admin, userId) {
             cohortIds.length
                 ? admin.from("examination_cohorts").select("examination_id").in("examination_id", examIds).in("cohort_id", cohortIds)
                 : Promise.resolve({ data: [], error: null }),
-            admin.from("examination_subjects").select("examination_id,subject_code").in("examination_id", examIds),
+            admin.from("examination_subjects").select("examination_id,subject_code,instructions,time_allocation_minutes,negative_marking").in("examination_id", examIds),
             admin.from("attempts").select("id,exam_id,status,expires_at,started_at,submitted_at,submission_reference")
                 .eq("candidate_id", userId).in("exam_id", examIds).order("started_at", { ascending: false })
         ])
@@ -121,7 +121,12 @@ async function getCandidateExams(admin, userId) {
     const subjectByExam = new Map();
     for (const item of subjects.data || []) {
         const values = subjectByExam.get(item.examination_id) || [];
-        values.push(item.subject_code);
+        values.push({
+            code: item.subject_code,
+            instructions: item.instructions || "",
+            timeAllocationMinutes: item.time_allocation_minutes,
+            negativeMarking: Number(item.negative_marking || 0)
+        });
         subjectByExam.set(item.examination_id, values);
     }
     const now = Date.now();
@@ -148,14 +153,81 @@ async function getCandidateExams(admin, userId) {
                 closesAt: exam.closes_at,
                 durationMinutes: exam.duration_minutes,
                 questionCount: exam.question_count,
+                subjectQuestionCounts: exam.subject_question_counts || {},
                 calculatorAllowed: exam.calculator_allowed,
-                subjects: subjectByExam.get(exam.id) || [],
+                calculatorType: exam.calculator_type,
+                calculatorFunctions: exam.calculator_functions || [],
+                venue: exam.venue || "Online examination",
+                checkinRequired: exam.checkin_required !== false,
+                fullscreenRequired: Boolean(exam.fullscreen_required),
+                tabWarningEnabled: exam.tab_warning_enabled !== false,
+                subjects: (subjectByExam.get(exam.id) || []).map((subject) => subject.code),
                 status,
                 canStart: !activeAttempt && !attempt && starts <= now && closes > now,
                 attemptStatus: attempt?.status || null,
                 attemptExpiresAt: attempt?.expires_at || null
             };
         })
+    };
+}
+
+async function getCandidateCheckin(admin, user, examId) {
+    if (!UUID_PATTERN.test(examId)) throw new HttpError(400, "Choose a valid examination.");
+    const availability = await getCandidateExams(admin, user.id);
+    const exam = availability.examinations.find((item) => item.id === examId);
+    if (!exam) throw new HttpError(404, "This examination is not assigned to your candidate account.");
+
+    const [{ data: profile, error: profileError }, { data: credential, error: credentialError }, { data: checkin, error: checkinError }] = await Promise.all([
+        admin.from("profiles").select("full_name,email,candidate_number,phone_number,whatsapp_number,whatsapp_updates_consent,phone_number_verified_at,whatsapp_number_verified_at,institution").eq("id", user.id).single(),
+        admin.from("examination_access").select("examination_number,status,valid_from,valid_until").eq("examination_id", examId).eq("candidate_id", user.id).maybeSingle(),
+        admin.from("examination_checkins").select("acknowledged_instructions_at,confirmed_at").eq("examination_id", examId).eq("candidate_id", user.id).maybeSingle()
+    ]);
+    if (profileError) supabaseError(profileError, "Unable to load candidate details.");
+    if (credentialError) supabaseError(credentialError, "Unable to load examination credentials.");
+    if (checkinError) supabaseError(checkinError, "Unable to load check-in status.");
+    if (!credential || credential.status === "revoked") throw new HttpError(403, "An active examination credential is required for this examination.");
+    const [{ data: subjects, error: subjectsError }, { data: attempt, error: attemptError }] = await Promise.all([
+        admin.from("examination_subjects").select("subject_code,instructions,time_allocation_minutes,negative_marking").eq("examination_id", examId),
+        admin.from("attempts").select("id,status").eq("candidate_id", user.id).eq("exam_id", examId).order("started_at", { ascending: false }).limit(1).maybeSingle()
+    ]);
+    if (subjectsError) supabaseError(subjectsError);
+    if (attemptError) supabaseError(attemptError);
+    return {
+        candidate: {
+            fullName: profile.full_name,
+            email: profile.email,
+            candidateNumber: profile.candidate_number,
+            phoneNumber: profile.phone_number || "",
+            whatsappNumber: profile.whatsapp_number || "",
+            whatsappUpdatesConsent: Boolean(profile.whatsapp_updates_consent),
+            phoneNumberVerified: Boolean(profile.phone_number_verified_at),
+            whatsappNumberVerified: Boolean(profile.whatsapp_number_verified_at),
+            institution: profile.institution || ""
+        },
+        examination: {
+            id: exam.id,
+            name: exam.name,
+            description: exam.description,
+            instructions: exam.instructions,
+            startsAt: exam.startsAt,
+            closesAt: exam.closesAt,
+            durationMinutes: exam.durationMinutes,
+            questionCount: exam.questionCount,
+            subjectQuestionCounts: exam.subjectQuestionCounts,
+            calculatorAllowed: exam.calculatorAllowed,
+            calculatorType: exam.calculatorType,
+            venue: exam.venue,
+            checkinRequired: exam.checkinRequired,
+            fullscreenRequired: exam.fullscreenRequired,
+            tabWarningEnabled: exam.tabWarningEnabled,
+            subjects: subjects || []
+        },
+        examinationNumber: credential.examination_number,
+        credentialStatus: credential.status,
+        credentialValidFrom: credential.valid_from,
+        credentialValidUntil: credential.valid_until,
+        checkin: checkin || null,
+        attemptStatus: attempt?.status || null
     };
 }
 
@@ -304,6 +376,59 @@ async function handleAuth(request, parts, admin, auth) {
         const user = await requireUser(request, admin);
         return json({ user: { id: user.id, fullName: user.full_name, email: user.email, jambYear: user.jamb_year, role: user.role } });
     }
+    if (action === "profile") {
+        const user = await requireUser(request, admin, "candidate");
+        if (request.method === "GET") {
+            const { data: profile, error } = await admin.from("profiles")
+                .select("full_name,email,candidate_number,phone_number,whatsapp_number,whatsapp_updates_consent,phone_number_verified_at,whatsapp_number_verified_at,institution")
+                .eq("id", user.id).single();
+            if (error) supabaseError(error);
+            return json({ profile: {
+                fullName: profile.full_name,
+                email: profile.email,
+                candidateNumber: profile.candidate_number,
+                phoneNumber: profile.phone_number || "",
+                whatsappNumber: profile.whatsapp_number || "",
+                whatsappUpdatesConsent: Boolean(profile.whatsapp_updates_consent),
+                phoneNumberVerified: Boolean(profile.phone_number_verified_at),
+                whatsappNumberVerified: Boolean(profile.whatsapp_number_verified_at),
+                institution: profile.institution || ""
+            } });
+        }
+        method(request, "PUT");
+        enforceSameOrigin(request);
+        requireCsrf(request);
+        const body = await readJson(request, 8 * 1024);
+        const phoneNumber = typeof body.phoneNumber === "string" ? body.phoneNumber.trim() : "";
+        const whatsappNumber = typeof body.whatsappNumber === "string" ? body.whatsappNumber.trim() : "";
+        const institution = typeof body.institution === "string" ? body.institution.trim() : "";
+        if (phoneNumber && !/^\+?[0-9\s().-]{7,20}$/.test(phoneNumber)) throw new HttpError(400, "Enter a valid primary phone number.");
+        if (whatsappNumber && !/^\+?[0-9\s().-]{7,20}$/.test(whatsappNumber)) throw new HttpError(400, "Enter a valid WhatsApp number or leave it blank.");
+        if (institution.length > 160) throw new HttpError(400, "Institution name must be 160 characters or fewer.");
+        const consent = Boolean(body.whatsappUpdatesConsent) && Boolean(whatsappNumber);
+        const { data: currentProfile, error: currentProfileError } = await admin.from("profiles")
+            .select("phone_number,whatsapp_number,phone_number_verified_at,whatsapp_number_verified_at").eq("id", user.id).single();
+        if (currentProfileError) supabaseError(currentProfileError);
+        const updates = {
+            phone_number: phoneNumber,
+            whatsapp_number: whatsappNumber,
+            whatsapp_updates_consent: consent,
+            whatsapp_consent_updated_at: new Date().toISOString(),
+            institution,
+            updated_at: new Date().toISOString()
+        };
+        if (phoneNumber !== currentProfile.phone_number) updates.phone_number_verified_at = null;
+        if (whatsappNumber !== currentProfile.whatsapp_number) updates.whatsapp_number_verified_at = null;
+        const { error } = await admin.from("profiles").update(updates).eq("id", user.id).eq("role", "candidate");
+        if (error) supabaseError(error, "Unable to save candidate contact information.");
+        await audit(admin, user.id, "candidate.contact_updated", "profile", user.id, { whatsappConsent: consent });
+        return json({
+            saved: true,
+            whatsappUpdatesConsent: consent,
+            phoneNumberVerified: phoneNumber === currentProfile.phone_number && Boolean(currentProfile.phone_number_verified_at),
+            whatsappNumberVerified: whatsappNumber === currentProfile.whatsapp_number && Boolean(currentProfile.whatsapp_number_verified_at)
+        });
+    }
     throw new HttpError(404, "Authentication route not found.");
 }
 
@@ -314,6 +439,87 @@ async function handleExam(request, parts, admin) {
     if (action === "available") {
         method(request, "GET");
         return json(await getCandidateExams(admin, user.id));
+    }
+
+    if (action === "checkin") {
+        const examId = new URL(request.url).searchParams.get("examId") || "";
+        if (request.method === "GET") {
+            method(request, "GET");
+            return json(await getCandidateCheckin(admin, user, examId));
+        }
+        method(request, "POST");
+        enforceSameOrigin(request);
+        requireCsrf(request);
+        await rateLimit(admin, request, "exam-checkin", 8, 900);
+        const body = await readJson(request, 8 * 1024);
+        if (body.examId !== examId || body.acknowledgeInstructions !== true) {
+            throw new HttpError(400, "Review the examination details and acknowledge the instructions before continuing.");
+        }
+        const details = await getCandidateCheckin(admin, user, examId);
+        if (details.examination.checkinRequired && !details.candidate.phoneNumber) {
+            throw new HttpError(409, "Add your primary phone number to your candidate profile before completing examination check-in.");
+        }
+        if (details.examination.checkinRequired && details.credentialStatus !== "issued") {
+            throw new HttpError(409, "Check-in requires an unused, active examination credential.");
+        }
+        if (details.attemptStatus) throw new HttpError(409, "This examination attempt has already started or been submitted.");
+        const now = new Date().toISOString();
+        const { error } = await admin.from("examination_checkins").upsert({
+            examination_id: examId,
+            candidate_id: user.id,
+            acknowledged_instructions_at: now,
+            confirmed_at: now,
+            updated_at: now
+        }, { onConflict: "examination_id,candidate_id" });
+        if (error) supabaseError(error, "Unable to confirm examination check-in.");
+        const { error: eventError } = await admin.from("examination_security_events").insert({
+            examination_id: examId,
+            candidate_id: user.id,
+            event_type: "checkin_confirmed",
+            details: { instructionsAcknowledged: true }
+        });
+        if (eventError) supabaseError(eventError, "Unable to record examination check-in.");
+        await audit(admin, user.id, "exam.checkin_confirmed", "examination", examId);
+        return json({ checkedIn: true, confirmedAt: now });
+    }
+
+    if (action === "checkin-report") {
+        method(request, "POST");
+        enforceSameOrigin(request);
+        requireCsrf(request);
+        const body = await readJson(request, 4 * 1024);
+        if (typeof body.examId !== "string" || !UUID_PATTERN.test(body.examId)) throw new HttpError(400, "Choose a valid examination.");
+        const message = requireText(body.message, "Correction details", { min: 5, max: 1000 });
+        await getCandidateCheckin(admin, user, body.examId);
+        const { error } = await admin.from("examination_security_events").insert({
+            examination_id: body.examId,
+            candidate_id: user.id,
+            event_type: "details_reported",
+            details: { message }
+        });
+        if (error) supabaseError(error, "Unable to report a candidate detail correction.");
+        await audit(admin, user.id, "exam.checkin_details_reported", "examination", body.examId);
+        return json({ reported: true });
+    }
+
+    if (action === "security-event") {
+        method(request, "POST");
+        enforceSameOrigin(request);
+        requireCsrf(request);
+        await rateLimit(admin, request, "exam-security-event", 30, 900);
+        const body = await readJson(request, 4 * 1024);
+        const eventType = requireOneOf(body.eventType, ["tab_hidden", "fullscreen_exit"], "event type");
+        if (typeof body.examId !== "string" || !UUID_PATTERN.test(body.examId)) throw new HttpError(400, "Invalid examination selection.");
+        const attempt = await getAttempt(admin, user.id, { examId: body.examId, status: "in_progress" });
+        if (!attempt) throw new HttpError(404, "No active examination session was found.");
+        const { error } = await admin.from("examination_security_events").insert({
+            examination_id: body.examId,
+            candidate_id: user.id,
+            event_type: eventType,
+            details: {}
+        });
+        if (error) supabaseError(error, "Unable to record examination session activity.");
+        return json({ recorded: true });
     }
 
     if (action === "status") {
@@ -338,6 +544,10 @@ async function handleExam(request, parts, admin) {
         let error;
         if (body.examId) {
             if (typeof body.examId !== "string" || !UUID_PATTERN.test(body.examId)) throw new HttpError(400, "Choose a valid examination.");
+            const details = await getCandidateCheckin(admin, user, body.examId);
+            if (details.examination.checkinRequired && !details.checkin?.acknowledged_instructions_at) {
+                throw new HttpError(409, "Complete candidate check-in and acknowledge the examination instructions before starting.");
+            }
             const examNumber = requireText(body.examinationNumber, "Examination number", { min: 8, max: 32 }).toUpperCase();
             if (!/^SP\d{2}-[A-F0-9]{10}$/.test(examNumber) || !/^[A-F0-9]{16}$/.test(pin.toUpperCase())) {
                 throw new HttpError(400, "Enter the examination number and 16-character PIN shown on your access message.");
@@ -363,8 +573,28 @@ async function handleExam(request, parts, admin) {
             }
             ({ data: attempt, error } = await admin.rpc("start_exam_attempt", { p_candidate_id: user.id, p_pin: pin }));
         }
-        if (error) supabaseError(error, "Unable to start the examination.");
+        if (error) {
+            if (body.examId) {
+                const { error: eventError } = await admin.from("examination_security_events").insert({
+                    examination_id: body.examId,
+                    candidate_id: user.id,
+                    event_type: "authentication_failure",
+                    details: { errorCode: error.code || "unknown" }
+                });
+                if (eventError) supabaseError(eventError, "Examination credentials were rejected, and the security event could not be recorded.");
+            }
+            supabaseError(error, "Unable to start the examination.");
+        }
         if (attempt.status === "submitted") throw new HttpError(409, "This examination attempt has already been submitted.", { status: "submitted" });
+        if (body.examId) {
+            const { error: eventError } = await admin.from("examination_security_events").insert({
+                examination_id: body.examId,
+                candidate_id: user.id,
+                event_type: "exam_started",
+                details: { attemptId: attempt.id }
+            });
+            if (eventError) supabaseError(eventError, "The attempt started, but its security event could not be recorded.");
+        }
         return json({ attempt: { id: attempt.id, examId: attempt.exam_id, status: attempt.status, expiresAt: attempt.expires_at }, serverNow: new Date().toISOString() }, 201);
     }
 
@@ -388,6 +618,43 @@ async function handleExam(request, parts, admin) {
             .select("question_id,answer,marked_for_review")
             .eq("attempt_id", attempt.id);
         if (answersError) supabaseError(answersError);
+        let examination = null;
+        if (attempt.exam_id) {
+            const [{ data: exam, error: examError }, { data: examSubjects, error: examSubjectsError }] = await Promise.all([
+                admin.from("examinations").select("name,instructions,calculator_allowed,calculator_type,calculator_functions,fullscreen_required,tab_warning_enabled").eq("id", attempt.exam_id).maybeSingle(),
+                admin.from("examination_subjects").select("subject_code,instructions,time_allocation_minutes,negative_marking").eq("examination_id", attempt.exam_id)
+            ]);
+            if (examError) supabaseError(examError);
+            if (examSubjectsError) supabaseError(examSubjectsError);
+            examination = exam ? {
+                name: exam.name,
+                instructions: exam.instructions || "",
+                calculator: {
+                    allowed: Boolean(exam.calculator_allowed),
+                    type: exam.calculator_type,
+                    functions: exam.calculator_functions || []
+                },
+                fullscreenRequired: Boolean(exam.fullscreen_required),
+                tabWarningEnabled: exam.tab_warning_enabled !== false,
+                subjects: Object.fromEntries((examSubjects || []).map((item) => [item.subject_code, {
+                    instructions: item.instructions || "",
+                    timeAllocationMinutes: item.time_allocation_minutes,
+                    negativeMarking: Number(item.negative_marking || 0)
+                }]))
+            } : null;
+        }
+        const questionIds = (attemptQuestions || []).map((item) => item.question_id);
+        const { data: metadata, error: metadataError } = questionIds.length
+            ? await admin.from("questions").select("id,question_number,passage_id").in("id", questionIds)
+            : { data: [], error: null };
+        if (metadataError) supabaseError(metadataError);
+        const passageIds = [...new Set((metadata || []).map((item) => item.passage_id).filter(Boolean))];
+        const { data: passages, error: passagesError } = passageIds.length
+            ? await admin.from("passages").select("id,instructions").in("id", passageIds)
+            : { data: [], error: null };
+        if (passagesError) supabaseError(passagesError);
+        const questionMetadata = new Map((metadata || []).map((item) => [item.id, item]));
+        const passageInstructions = new Map((passages || []).map((item) => [item.id, item.instructions || ""]));
         const orderedQuestions = [];
         for (const item of attemptQuestions || []) {
             const snapshot = item.question_snapshot;
@@ -397,10 +664,12 @@ async function handleExam(request, parts, admin) {
                 subject: snapshot.subject,
                 topic: snapshot.topic,
                 type: snapshot.type,
+                questionNumber: questionMetadata.get(item.question_id)?.question_number || null,
                 prompt: snapshot.prompt,
                 instruction: snapshot.instruction,
                 options: item.presented_options,
                 passage: snapshot.passage,
+                passageInstruction: passageInstructions.get(questionMetadata.get(item.question_id)?.passage_id) || "",
                 imageUrl: await signedImageUrl(admin, snapshot.imagePath),
                 imageCaption: snapshot.imageCaption,
                 tableData: snapshot.tableData
@@ -409,9 +678,10 @@ async function handleExam(request, parts, admin) {
         const answerMap = Object.fromEntries((answers || []).filter((item) => item.answer).map((item) => [item.question_id, item.answer]));
         const markedQuestionIds = (answers || []).filter((item) => item.marked_for_review).map((item) => item.question_id);
         return json({
-            attempt: { id: attempt.id, status: attempt.status, expiresAt: attempt.expires_at, startedAt: attempt.started_at },
+            attempt: { id: attempt.id, examId: attempt.exam_id, status: attempt.status, expiresAt: attempt.expires_at, startedAt: attempt.started_at },
             serverNow: new Date().toISOString(),
             candidate: { fullName: user.full_name },
+            examination,
             questions: orderedQuestions,
             answers: answerMap,
             markedQuestionIds
@@ -446,6 +716,15 @@ async function handleExam(request, parts, admin) {
         const attempt = await getAttempt(admin, user.id, { status: "in_progress" });
         if (!attempt) throw new HttpError(404, "No examination attempt was found.");
         const completed = await finalizeAttempt(admin, user, attempt, idempotencyKey, pendingAnswers);
+        if (attempt.exam_id) {
+            const { error: eventError } = await admin.from("examination_security_events").insert({
+                examination_id: attempt.exam_id,
+                candidate_id: user.id,
+                event_type: "exam_submitted",
+                details: { attemptId: attempt.id }
+            });
+            if (eventError) supabaseError(eventError, "The examination was submitted, but its security event could not be recorded.");
+        }
         return json({ submitted: true, status: completed.attempt.status, submissionReference: completed.attempt.submission_reference, submittedAt: completed.attempt.submitted_at }, 200);
     }
 

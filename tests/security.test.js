@@ -254,6 +254,67 @@ test("exam PIN ciphertext can be retried without storing plaintext", () => {
     }
 });
 
+test("administrator can generate encrypted candidate exam credentials", async () => {
+    const previousKey = process.env.EXAM_CREDENTIAL_ENCRYPTION_KEY;
+    process.env.EXAM_CREDENTIAL_ENCRYPTION_KEY = Buffer.alloc(32, 9).toString("hex");
+    const examId = "123e4567-e89b-12d3-a456-426614174000";
+    const candidateId = "123e4567-e89b-12d3-a456-426614174001";
+    let rpcCall;
+    const admin = {
+        from: () => ({
+            select() { return this; },
+            eq() { return this; },
+            in() { return this; },
+            maybeSingle: async () => ({
+                data: { id: examId, starts_at: "2030-01-01T09:00:00.000Z", closes_at: "2030-01-01T12:00:00.000Z" },
+                error: null
+            })
+        }),
+        rpc: async (name, args) => {
+            rpcCall = { name, args };
+            const credential = args.p_accesses[0];
+            return {
+                data: [{
+                    access_id: "223e4567-e89b-12d3-a456-426614174000",
+                    candidate_id: candidateId,
+                    examination_number: credential.examinationNumber,
+                    pin: credential.pin
+                }],
+                error: null
+            };
+        }
+    };
+    const request = new Request(`https://cbt.example/api/admin/exams/${examId}/credentials`, {
+        method: "POST",
+        headers: {
+            "content-type": "application/json",
+            origin: "https://cbt.example",
+            cookie: "sp_csrf=test-token",
+            "x-csrf-token": "test-token"
+        },
+        body: JSON.stringify({ candidateIds: [candidateId] })
+    });
+
+    try {
+        const response = await handleAdmin(request, ["admin", "exams", examId, "credentials"], admin, { id: candidateId, role: "admin" });
+        const payload = await response.json();
+        const credential = rpcCall.args.p_accesses[0];
+        assert.equal(response.status, 201);
+        assert.equal(rpcCall.name, "issue_exam_access_batch");
+        assert.match(credential.examinationNumber, /^SP\d{2}-[A-F0-9]{10}$/);
+        assert.match(credential.pin, /^[A-F0-9]{16}$/);
+        assert.equal(decryptExamCredential({
+            pin_ciphertext: credential.ciphertext,
+            pin_iv: credential.iv,
+            pin_tag: credential.tag
+        }), credential.pin);
+        assert.equal(payload.credentials[0].pin, credential.pin);
+    } finally {
+        if (previousKey === undefined) delete process.env.EXAM_CREDENTIAL_ENCRYPTION_KEY;
+        else process.env.EXAM_CREDENTIAL_ENCRYPTION_KEY = previousKey;
+    }
+});
+
 test("question import preview accepts CSV and reports invalid rows without writing", async () => {
     let writes = 0;
     const admin = {
@@ -283,7 +344,135 @@ test("question import preview accepts CSV and reports invalid rows without writi
     assert.equal(payload.validCount, 1);
     assert.equal(payload.rows[0].question.correctAnswer, "A");
     assert.equal(payload.rows[0].question.difficulty, "easy");
+    assert.equal(payload.rows[0].question.questionNumber, 1);
     assert.equal(writes, 0);
+});
+
+test("admin email sends are logged per recipient and report provider acceptance only", async () => {
+    const previous = {
+        key: process.env.RESEND_API_KEY,
+        from: process.env.EMAIL_FROM,
+        fetch: globalThis.fetch
+    };
+    process.env.RESEND_API_KEY = "test-resend-key";
+    process.env.EMAIL_FROM = "SparkEd <noreply@example.com>";
+    const candidateId = "123e4567-e89b-12d3-a456-426614174001";
+    const emailLogs = [];
+    const logUpdates = [];
+    let providerPayload;
+    globalThis.fetch = async (url, options) => {
+        assert.equal(url, "https://api.resend.com/emails");
+        providerPayload = JSON.parse(options.body);
+        return { ok: true, json: async () => ({ id: "provider-email-id" }) };
+    };
+    const admin = {
+        from(table) {
+            if (table === "profiles") {
+                const query = {
+                    select() { return this; },
+                    eq() { return this; },
+                    is() { return this; },
+                    in: async () => ({ data: [{ id: candidateId, full_name: "Candidate Person", email: "candidate@example.com" }], error: null })
+                };
+                return query;
+            }
+            if (table === "email_logs") {
+                return {
+                    insert(record) {
+                        emailLogs.push(record);
+                        return { select() { return this; }, single: async () => ({ data: { id: "email-log-id" }, error: null }) };
+                    },
+                    update(record) {
+                        logUpdates.push(record);
+                        return { eq: async () => ({ error: null }) };
+                    }
+                };
+            }
+            return { insert: async () => ({ error: null }) };
+        }
+    };
+    const request = new Request("https://cbt.example/api/admin/emails/send", {
+        method: "POST",
+        headers: {
+            "content-type": "application/json",
+            origin: "https://cbt.example",
+            cookie: "sp_csrf=test-token",
+            "x-csrf-token": "test-token"
+        },
+        body: JSON.stringify({
+            candidateIds: [candidateId],
+            subject: "Examination notice",
+            html: "<p>Exam <strong onclick=\"alert(1)\">notice</strong></p><script>runCode()</script>"
+        })
+    });
+
+    try {
+        const response = await handleAdmin(request, ["admin", "emails", "send"], admin, { id: "admin-id", role: "admin" });
+        const payload = await response.json();
+        assert.equal(response.status, 200);
+        assert.equal(payload.results[0].status, "sent");
+        assert.equal(emailLogs[0].email_type, "admin_message");
+        assert.equal(emailLogs[0].status, "pending");
+        assert.match(emailLogs[0].body_preview, /Exam notice/);
+        assert.equal(logUpdates[0].status, "sent");
+        assert.equal(logUpdates[0].provider_id, "provider-email-id");
+        assert.doesNotMatch(providerPayload.html, /onclick|<script/i);
+        assert.equal(payload.results[0].status, "sent");
+        assert.notEqual(payload.results[0].status, "delivered");
+    } finally {
+        globalThis.fetch = previous.fetch;
+        if (previous.key === undefined) delete process.env.RESEND_API_KEY;
+        else process.env.RESEND_API_KEY = previous.key;
+        if (previous.from === undefined) delete process.env.EMAIL_FROM;
+        else process.env.EMAIL_FROM = previous.from;
+    }
+});
+
+test("administrator can assign direct-entry question drafts to a scheduled examination", async () => {
+    const examId = "123e4567-e89b-12d3-a456-426614174000";
+    const questionId = "123e4567-e89b-12d3-a456-426614174001";
+    let insertedQuestions;
+    const admin = {
+        from(table) {
+            if (table === "examinations") {
+                return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({
+                    data: { id: examId, status: "draft", question_count: 1, subject_question_counts: { biology: 1 } },
+                    error: null
+                }) };
+            }
+            if (table === "examination_subjects") {
+                return { select() { return this; }, eq: async () => ({ data: [{ subject_code: "biology" }], error: null }) };
+            }
+            if (table === "questions") {
+                return { select() { return this; }, in: async () => ({ data: [{ id: questionId, subject: "biology", question_number: 1 }], error: null }) };
+            }
+            if (table === "examination_questions") {
+                return {
+                    select() { return this; },
+                    eq() { return this; },
+                    order: async () => ({ data: [], error: null }),
+                    insert: async (records) => { insertedQuestions = records; return { error: null }; }
+                };
+            }
+            return { insert: async () => ({ error: null }) };
+        }
+    };
+    const request = new Request(`https://cbt.example/api/admin/exams/${examId}/questions`, {
+        method: "POST",
+        headers: {
+            "content-type": "application/json",
+            origin: "https://cbt.example",
+            cookie: "sp_csrf=test-token",
+            "x-csrf-token": "test-token"
+        },
+        body: JSON.stringify({ questionIds: [questionId] })
+    });
+    const response = await handleAdmin(request, ["admin", "exams", examId, "questions"], admin, { id: "admin-id", role: "admin" });
+    const payload = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(payload.assigned, 1);
+    assert.equal(insertedQuestions[0].question_id, questionId);
+    assert.equal(insertedQuestions[0].position, 1);
 });
 
 test("question import preview parses XLSX and rejects missing options", async () => {
@@ -319,6 +508,25 @@ test("question import preview parses XLSX and rejects missing options", async ()
     assert.ok(payload.rows[1].errors.some((message) => message.includes("Option B")));
 });
 
+test("question topic filter is passed to the database query", async () => {
+    let topicFilter;
+    const query = {
+        select() { return this; },
+        order() { return this; },
+        ilike(column, value) {
+            topicFilter = { column, value };
+            return this;
+        },
+        limit: async () => ({ data: [], error: null })
+    };
+    const admin = { from: () => query };
+    const request = new Request("https://cbt.example/api/admin/questions?topic=cell_biology");
+    const response = await handleAdmin(request, ["admin", "questions"], admin, { id: "admin-id", role: "admin" });
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(topicFilter, { column: "topic", value: "%cell biology%" });
+});
+
 test("SQL RPCs validate pending option mappings and restrict execution to service_role", () => {
     const schema = readFileSync(new URL("../database/schema.sql", import.meta.url), "utf8");
     const adminRoutines = readFileSync(new URL("../database/admin-routines.sql", import.meta.url), "utf8");
@@ -340,4 +548,15 @@ test("SQL RPCs validate pending option mappings and restrict execution to servic
     assert.match(examMigration, /access\.status = 'issued'/);
     assert.match(examMigration, /attempts_one_active_per_candidate_idx/);
     assert.match(examMigration, /grant execute on function public\.start_scheduled_exam_attempt\(uuid, uuid, text, text\) to service_role/i);
+});
+
+test("feature migration preserves answer privacy and applies configured negative marking", () => {
+    const migration = readFileSync(new URL("../database/exam-feature-enhancements.sql", import.meta.url), "utf8");
+    const api = readFileSync(new URL("../netlify/functions/api.js", import.meta.url), "utf8");
+
+    assert.match(migration, /greatest\(0, coalesce\(sum\(case when q\.subject = 'english'.*negative_marking/s);
+    assert.match(migration, /revoke all on function public\.reorder_exam_questions\(uuid, uuid, uuid\[\]\) from public, anon, authenticated/i);
+    assert.match(migration, /grant execute on function public\.reorder_exam_questions\(uuid, uuid, uuid\[\]\) to service_role/i);
+    assert.match(api, /calculator:\s*\{\s*allowed:\s*Boolean\(exam\.calculator_allowed\)/);
+    assert.doesNotMatch(api, /correct_answer|question_keys/);
 });

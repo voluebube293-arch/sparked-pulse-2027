@@ -212,10 +212,22 @@ export function decryptExamCredential(record) {
     ]).toString("utf8");
 }
 
-export async function sendEmail({ to, subject, html, text, candidateId = null, resultId = null, examId = null, credentialVersion = null, type = "system" }, admin) {
+export async function sendEmail({ to, subject, html, text, candidateId = null, resultId = null, examId = null, credentialVersion = null, type = "system", bodyPreview = "" }, admin) {
     const { RESEND_API_KEY, EMAIL_FROM } = process.env;
     if (!RESEND_API_KEY || !EMAIL_FROM) {
-        await admin.from("email_logs").insert({ candidate_id: candidateId, result_id: resultId, exam_id: examId, credential_version: credentialVersion, recipient: to, email_type: type, status: "failed", error: "Email provider is not configured." });
+        const { error } = await admin.from("email_logs").insert({
+            candidate_id: candidateId,
+            result_id: resultId,
+            exam_id: examId,
+            credential_version: credentialVersion,
+            recipient: to,
+            email_type: type,
+            subject,
+            body_preview: bodyPreview.slice(0, 1000),
+            status: "failed",
+            error: "Email provider is not configured."
+        });
+        if (error) throw new HttpError(500, "Unable to record the failed email delivery.");
         return { sent: false, reason: "Email provider is not configured." };
     }
 
@@ -273,6 +285,8 @@ export async function sendEmail({ to, subject, html, text, candidateId = null, r
             credential_version: credentialVersion,
             recipient: to,
             email_type: type,
+            subject,
+            body_preview: bodyPreview.slice(0, 1000),
             status: "pending"
         }).select("id").single();
         if (logError?.code === "23505") return { sent: false, reason: "An email for this result and event was already queued." };
@@ -288,10 +302,12 @@ export async function sendEmail({ to, subject, html, text, candidateId = null, r
         });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.message || "Email provider rejected the request.");
-        await admin.from("email_logs").update({ status: "sent", provider_id: payload.id || null, sent_at: new Date().toISOString() }).eq("id", log.id);
+        const { error: sentLogError } = await admin.from("email_logs").update({ status: "sent", provider_id: payload.id || null, sent_at: new Date().toISOString(), error: null }).eq("id", log.id);
+        if (sentLogError) return { sent: true, providerId: payload.id || null, logUpdated: false };
         return { sent: true, providerId: payload.id || null };
     } catch (error) {
-        await admin.from("email_logs").update({ status: "failed", error: String(error.message).slice(0, 500) }).eq("id", log.id);
+        const { error: failedLogError } = await admin.from("email_logs").update({ status: "failed", error: String(error.message).slice(0, 500) }).eq("id", log.id);
+        if (failedLogError) throw new HttpError(500, "Email failed and its delivery status could not be recorded.");
         return { sent: false, reason: "Email delivery failed." };
     }
 }

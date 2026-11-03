@@ -1216,3 +1216,228 @@ body.exam-body { min-height: 100vh; background: #f1f5fb; color: #14213d; }
         transition: none;
     }
 }
+/* Exam-permitted floating calculator */
+.calculator-launcher {
+    position: fixed;
+    right: 330px;
+    top: 91px;
+    z-index: 75;
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font: inherit;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, .12);
+}
+
+.scientific-calculator {
+    position: fixed;
+    top: 140px;
+    right: 325px;
+    z-index: 90;
+    width: min(310px, calc(100vw - 20px));
+    max-height: calc(100vh - 160px);
+    overflow: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 14px;
+    background: #fff;
+    color: #0f172a;
+    box-shadow: 0 18px 48px rgba(15, 23, 42, .28);
+}
+
+.calculator-titlebar {
+    min-height: 42px;
+    padding: 0 10px 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #0f2744;
+    color: #fff;
+    border-radius: 13px 13px 0 0;
+    cursor: move;
+    touch-action: none;
+    user-select: none;
+}
+
+.calculator-titlebar strong {
+    font-size: 10px;
+    letter-spacing: .07em;
+}
+
+.calculator-window-actions {
+    display: flex;
+    gap: 4px;
+}
+
+.calculator-window-actions button,
+.calculator-mode-row button {
+    width: 27px;
+    height: 27px;
+    border: 0;
+    border-radius: 6px;
+    background: rgba(255,255,255,.14);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.calculator-content {
+    padding: 11px;
+}
+
+.calculator-mode-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    color: #64748b;
+    font-size: 9px;
+    font-weight: 800;
+}
+
+.calculator-mode-row button {
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 10px;
+}
+
+.calculator-display {
+    display: block;
+    width: 100%;
+    height: 45px;
+    margin-bottom: 9px;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+    color: #0f172a;
+    font: 700 17px/1.2 "Consolas", monospace;
+    text-align: right;
+}
+
+.calculator-keypad {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.calculator-keypad button {
+    min-width: 0;
+    min-height: 34px;
+    padding: 3px;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    background: #f8fafc;
+    color: #334155;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.calculator-keypad button:hover {
+    border-color: #93c5fd;
+    background: #eff6ff;
+}
+
+.calculator-keypad button.calculator-operator {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.calculator-keypad button.calculator-equals {
+    background: #1d4ed8;
+    color: #fff;
+}
+
+.calculator-error {
+    min-height: 16px;
+    margin: 6px 1px 0;
+    color: #b91c1c;
+    font-size: 10px;
+}
+
+.scientific-calculator.minimized .calculator-titlebar {
+    border-radius: 13px;
+}
+
+.scientific-calculator.expanded {
+    width: min(390px, calc(100vw - 20px));
+}
+
+.scientific-calculator.expanded .calculator-keypad {
+    gap: 8px;
+}
+
+.scientific-calculator.expanded .calculator-keypad button {
+    min-height: 42px;
+    font-size: 13px;
+}
+
+@media (max-width: 760px) {
+    .calculator-launcher {
+        right: 12px;
+        top: auto;
+        bottom: 76px;
+        z-index: 75;
+    }
+
+    .scientific-calculator {
+        top: auto;
+        right: 10px;
+        bottom: 122px;
+        max-height: min(75vh, 590px);
+    }
+}
+
+.exam-body .subject-exam-instructions,
+.exam-body .passage-instruction {
+    margin: 10px 0 14px;
+    padding: 11px 13px;
+    border: 1px solid #dbe7f6;
+    border-left: 3px solid #2563eb;
+    border-radius: 7px;
+    background: #f7faff;
+    color: #526078;
+    font-size: .72rem;
+    line-height: 1.7;
+    white-space: pre-wrap;
+}
+
+.exam-body .passage-instruction {
+    margin-top: 0;
+    border-left-color: #0f766e;
+    background: #f0fdfa;
+}
+
+.exam-security-notice {
+    max-width: 260px;
+    color: #b45309;
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+#fullscreenExamButton {
+    width: auto;
+    min-width: 110px;
+    padding: 8px 12px;
+    white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+    .exam-security-notice {
+        position: absolute;
+        top: 100%;
+        right: 12px;
+        max-width: min(80vw, 320px);
+        padding: 8px;
+        border-radius: 6px;
+        background: #fff7ed;
+    }
+}

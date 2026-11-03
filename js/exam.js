@@ -1,7 +1,7 @@
 (() => {
     const api = window.SparkEdAPI;
     const byId = (id) => document.getElementById(id);
-    const state = { attempt: null, questions: [], index: 0, answers: new Map(), review: new Set(), pending: new Map(), flushPromise: null, submitted: false, expired: false, serverConnected: false };
+    const state = { attempt: null, questions: [], examination: null, index: 0, answers: new Map(), review: new Set(), pending: new Map(), flushPromise: null, submitted: false, expired: false, serverConnected: false };
     const storageKey = (attemptId) => `sparked:pending:${attemptId}`;
     const subjects = ["english", "biology", "chemistry", "physics"];
     const subjectNames = { english: "English Language", biology: "Biology", chemistry: "Chemistry", physics: "Physics" };
@@ -120,7 +120,7 @@
         const question = currentQuestion();
         if (!question) return;
         setText("currentSubject", subjectNames[question.subject] || question.subject);
-        setText("questionNumber", String(state.index + 1).padStart(2, "0"));
+        setText("questionNumber", String(question.questionNumber || state.index + 1).padStart(2, "0"));
         setText("totalQuestions", state.questions.length);
         setText("questionType", (question.type || "multiple choice").replaceAll("_", " ").toUpperCase());
         setText("questionInstruction", question.instruction || "Choose the most appropriate option.");
@@ -131,6 +131,22 @@
         if (question.passage) api.renderMath(byId("passageContent"), question.passage);
         byId("passageContent").hidden = false;
         byId("passageToggle").textContent = "Collapse passage";
+        const passageInstruction = byId("passageInstruction");
+        passageInstruction.textContent = question.passageInstruction || "";
+        passageInstruction.hidden = !question.passageInstruction;
+
+        const subjectRule = state.examination?.subjects?.[question.subject] || {};
+        const subjectInstructions = [subjectRule.instructions || ""];
+        if (subjectRule.timeAllocationMinutes) {
+            subjectInstructions.push(`Suggested subject time: ${subjectRule.timeAllocationMinutes} minutes. The examination timer remains continuous.`);
+        }
+        if (Number(subjectRule.negativeMarking) > 0) {
+            subjectInstructions.push(`Scoring: ${subjectRule.negativeMarking} mark(s) are deducted for each incorrect answer in this subject.`);
+        }
+        const subjectInstruction = subjectInstructions.filter(Boolean).join("\n\n");
+        const subjectInstructionElement = byId("subjectExamInstructions");
+        subjectInstructionElement.textContent = subjectInstruction;
+        subjectInstructionElement.hidden = !subjectInstruction;
 
         const media = byId("questionMedia");
         media.hidden = !question.imageUrl;
@@ -263,7 +279,54 @@
         element.querySelector("button")?.focus();
     }
 
+    async function recordSecurityEvent(eventType) {
+        if (!state.attempt?.examId) return;
+        try {
+            await api.post("/exam/security-event", { examId: state.attempt.examId, eventType });
+        } catch {
+            const notice = byId("examSecurityNotice");
+            notice.textContent = "An examination session event could not be recorded. Your answers remain saved.";
+            notice.hidden = false;
+        }
+    }
+
     function bindEvents() {
+        const fullscreenButton = byId("fullscreenExamButton");
+        const securityNotice = byId("examSecurityNotice");
+        const securityEnabled = Boolean(state.examination?.tabWarningEnabled);
+        fullscreenButton.hidden = !state.examination?.fullscreenRequired;
+        if (state.examination?.fullscreenRequired) {
+            securityNotice.textContent = "This examination requests full-screen mode. Browser full-screen status is recorded as a review event, not an automatic misconduct finding.";
+            securityNotice.hidden = false;
+        }
+        let enteredFullscreen = Boolean(document.fullscreenElement);
+        fullscreenButton.addEventListener("click", async () => {
+            try {
+                await document.documentElement.requestFullscreen();
+                enteredFullscreen = true;
+                fullscreenButton.hidden = true;
+            } catch {
+                securityNotice.textContent = "Full-screen mode is unavailable or was not permitted by this browser. You may continue; this browser signal is not treated as proof of misconduct.";
+                securityNotice.hidden = false;
+            }
+        });
+        document.addEventListener("fullscreenchange", () => {
+            if (document.fullscreenElement) {
+                enteredFullscreen = true;
+                fullscreenButton.hidden = true;
+                return;
+            }
+            if (enteredFullscreen) {
+                enteredFullscreen = false;
+                fullscreenButton.hidden = Boolean(state.examination?.fullscreenRequired);
+                void recordSecurityEvent("fullscreen_exit");
+            }
+        });
+        if (securityEnabled) {
+            document.addEventListener("visibilitychange", () => {
+                if (document.hidden) void recordSecurityEvent("tab_hidden");
+            });
+        }
         byId("previousQuestion").addEventListener("click", () => {
             if (state.index > 0) { state.index -= 1; renderQuestion(); }
         });
@@ -353,14 +416,17 @@
         try {
             response = await api.get(`/exam/current${examQuery}`);
             state.serverConnected = true;
+            state.examination = response.examination || null;
             const publicQuestions = (response.questions || []).map((question) => ({
                 id: question.id,
                 subject: question.subject,
+                questionNumber: question.questionNumber,
                 type: question.type,
                 prompt: question.prompt,
                 instruction: question.instruction,
                 options: question.options,
                 passage: question.passage,
+                passageInstruction: question.passageInstruction,
                 imageUrl: question.imageUrl,
                 imageCaption: question.imageCaption,
                 tableData: question.tableData
@@ -369,6 +435,7 @@
                     sessionStorage.setItem(snapshotKey, JSON.stringify({
                         attempt: { id: response.attempt?.id, expiresAt: response.attempt?.expiresAt, status: response.attempt?.status },
                         serverNow: response.serverNow,
+                        examination: response.examination || null,
                         questions: publicQuestions,
                         candidate: response.candidate,
                         answers: response.answers || {},
@@ -401,6 +468,7 @@
 
         try {
             state.attempt = response.attempt;
+            state.examination = response.examination || null;
             state.questions = Array.isArray(response.questions) ? response.questions : [];
             if (!state.attempt?.id || !state.attempt?.expiresAt || !state.questions.length) throw new Error("The active examination could not be loaded.");
             if (state.attempt.status === "submitted") { location.replace("submitted.html"); return; }
@@ -411,6 +479,9 @@
             restoreQueue();
             setText("candidateName", response.candidate?.fullName || "Candidate");
             setText("candidateAvatar", (response.candidate?.fullName || "S").trim().charAt(0).toUpperCase());
+            const examInstructions = response.examination?.instructions || "";
+            byId("examInstructionsDisclosure").hidden = !examInstructions;
+            byId("examInstructionsText").textContent = examInstructions;
             subjects.forEach((subject) => {
                 const item = document.querySelector(`.subject-progress-item[data-subject="${subject}"]`);
                 if (item) item.hidden = !state.questions.some((question) => question.subject === subject);
@@ -420,6 +491,7 @@
                 option.disabled = option.hidden;
             });
             bindEvents();
+            if (response.examination?.calculator) window.SparkEdCalculator?.initialize(response.examination.calculator);
             const requestedQuestion = new URLSearchParams(location.search).get("question");
             const requestedIndex = requestedQuestion ? questionIndex(requestedQuestion) : -1;
             if (requestedIndex >= 0) state.index = requestedIndex;
