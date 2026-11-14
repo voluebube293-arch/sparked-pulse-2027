@@ -344,6 +344,7 @@ language plpgsql
 security definer
 set search_path = pg_catalog, pg_temp
 as $$
+#variable_conflict use_column
 declare scheduled public.examinations%rowtype;
         item jsonb;
         v_candidate_id uuid;
@@ -401,7 +402,7 @@ begin
         if found and v_existing.status = 'used' then
             raise exception using errcode = 'P0001', message = 'A used examination credential cannot be replaced';
         end if;
-        if exists (select 1 from public.attempts where candidate_id = v_candidate_id and exam_id = p_exam_id and status = 'in_progress') then
+        if exists (select 1 from public.attempts where attempts.candidate_id = v_candidate_id and exam_id = p_exam_id and status = 'in_progress') then
             raise exception using errcode = 'P0001', message = 'An active examination attempt prevents credential replacement';
         end if;
         if exists (
