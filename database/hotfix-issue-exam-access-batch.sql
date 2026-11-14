@@ -4,6 +4,7 @@ language plpgsql
 security definer
 set search_path = pg_catalog, pg_temp
 as $$
+#variable_conflict use_column
 declare scheduled public.examinations%rowtype;
         item jsonb;
         v_candidate_id uuid;
@@ -128,7 +129,12 @@ begin
 end;
 $$;
 
--- Hotfix 2026-11-14: fixes Postgres error 42702 ("column reference "candidate_id" is ambiguous")
--- in issue_exam_access_batch, which made credential generation fail with the generic
--- "Unable to issue examination credentials." message on every attempt.
+-- Hotfix 2026-11-14 (rev 2): fixes Postgres error 42702 ("column reference
+-- "candidate_id" is ambiguous") in issue_exam_access_batch. The function's
+-- RETURNS TABLE names (candidate_id, credential_version, ...) collide with
+-- same-named columns inside the function body — both in the attempts check
+-- and in the INSERT ... ON CONFLICT ... RETURNING statement — which made
+-- credential generation fail with the generic "Unable to issue examination
+-- credentials." message on every attempt. The #variable_conflict use_column
+-- directive makes PL/pgSQL resolve those names to the table columns.
 -- Run this whole file once in the Supabase SQL editor, then retry PIN generation.

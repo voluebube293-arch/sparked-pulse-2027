@@ -344,6 +344,7 @@ language plpgsql
 security definer
 set search_path = pg_catalog, pg_temp
 as $$
+#variable_conflict use_column
 declare scheduled public.examinations%rowtype;
         item jsonb;
         v_candidate_id uuid;
