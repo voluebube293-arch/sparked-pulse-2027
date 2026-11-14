@@ -31,6 +31,7 @@ function errorFromDb(error, fallback = "The requested operation could not be com
     if (error.code === "P0001") throw new HttpError(409, error.message);
     if (error.code === "P0002") throw new HttpError(404, error.message);
     if (error.code === "22023" || error.code === "22P02") throw new HttpError(400, error.message);
+    if (error.code === "28000") throw new HttpError(403, error.message);
     if (error.code === "23505") throw new HttpError(409, "A record with that name already exists.");
     if (error.code === "23503") throw new HttpError(409, "This record is still referenced by another record and cannot be removed.");
     console.error("Admin database operation failed", error);
