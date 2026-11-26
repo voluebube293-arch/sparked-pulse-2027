@@ -377,7 +377,7 @@ begin
         v_candidate_id := (item->>'candidateId')::uuid;
         v_exam_number := upper(item->>'examinationNumber');
         v_pin := upper(item->>'pin');
-        if v_exam_number !~ '^SP[0-9]{2}-[A-F0-9]{10}$' or v_pin !~ '^[A-F0-9]{16}$' then
+        if v_exam_number !~ '^SP[0-9]{2}-[A-F0-9]{10}$' or v_pin !~ '^([0-9]{8}|[A-F0-9]{16})$' then
             raise exception using errcode = '22023', message = 'Generated examination credentials are invalid';
         end if;
         select * into v_candidate from public.profiles

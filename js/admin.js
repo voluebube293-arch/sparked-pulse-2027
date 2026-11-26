@@ -1307,7 +1307,7 @@
                     pin: credential.pin
                 });
             }
-            byId("credentialEmailStatus").textContent = `${(response.credentials || []).length} credential(s) generated. PINs are shown once in this page; no email was sent.`;
+            byId("credentialEmailStatus").textContent = `${(response.credentials || []).length} credential(s) generated. PINs are shown once in this page; no email was sent.` + (response.warning ? ` ${response.warning}` : "");
             await loadCredentials();
         } finally {
             buttonElement.disabled = false;

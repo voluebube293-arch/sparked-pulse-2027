@@ -37,7 +37,7 @@ begin
         v_candidate_id := (item->>'candidateId')::uuid;
         v_exam_number := upper(item->>'examinationNumber');
         v_pin := upper(item->>'pin');
-        if v_exam_number !~ '^SP[0-9]{2}-[A-F0-9]{10}$' or v_pin !~ '^[A-F0-9]{16}$' then
+        if v_exam_number !~ '^SP[0-9]{2}-[A-F0-9]{10}$' or v_pin !~ '^([0-9]{8}|[A-F0-9]{16})$' then
             raise exception using errcode = '22023', message = 'Generated examination credentials are invalid';
         end if;
         select * into v_candidate from public.profiles
@@ -129,6 +129,13 @@ begin
 end;
 $$;
 
+-- Hotfix 2026-11-26 (rev 3): candidate PINs must now be exactly eight numeric
+-- digits (0-9). The previous validation required a 16-character hexadecimal
+-- PIN, so 8-digit PINs were rejected with "Generated examination credentials
+-- are invalid". The legacy 16-character format is still accepted so existing
+-- issued credentials keep working. Run this whole file once in the Supabase
+-- SQL editor, then retry PIN generation.
+--
 -- Hotfix 2026-11-14 (rev 2): fixes Postgres error 42702 ("column reference
 -- "candidate_id" is ambiguous") in issue_exam_access_batch. The function's
 -- RETURNS TABLE names (candidate_id, credential_version, ...) collide with
