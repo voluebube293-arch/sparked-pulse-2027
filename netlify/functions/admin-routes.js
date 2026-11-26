@@ -463,10 +463,10 @@ async function questionPayload(admin, question, includeKey = true) {
         createdAt: question.created_at
     };
     if (includeKey) {
-        const { data: key, error } = await admin.from("question_keys").select("correct_answer,explanation").eq("question_id", question.id).single();
+        const { data: key, error } = await admin.from("question_keys").select("correct_answer,explanation").eq("question_id", question.id).maybeSingle();
         errorFromDb(error);
-        result.correctAnswer = key.correct_answer;
-        result.explanation = key.explanation;
+        result.correctAnswer = key?.correct_answer ?? null;
+        result.explanation = key?.explanation ?? null;
     }
     return result;
 }
