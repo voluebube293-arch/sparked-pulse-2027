@@ -305,8 +305,8 @@ async function issueExamCredentials(request, admin, user, examId) {
     errorFromDb(examError);
     if (!exam) throw new HttpError(404, "Scheduled examination not found.");
 
-    const accesses = candidateIds.map((candidateId) => {
-        const pin = randomBytes(8).toString("hex").toUpperCase();
+    const buildAccesses = (pinFactory) => candidateIds.map((candidateId) => {
+        const pin = pinFactory();
         const encrypted = encryptExamCredential(pin);
         return {
             candidateId,
@@ -318,13 +318,27 @@ async function issueExamCredentials(request, admin, user, examId) {
             validUntil: body.validUntil || exam.closes_at
         };
     });
-    const { data, error } = await admin.rpc("issue_exam_access_batch", {
+    // PINs are exactly eight numeric digits (0-9).
+    let accesses = buildAccesses(() => String(randomInt(0, 100000000)).padStart(8, "0"));
+    let { data, error } = await admin.rpc("issue_exam_access_batch", {
         p_exam_id: examId,
         p_admin_id: user.id,
         p_accesses: accesses
     });
+    let warning = null;
+    if (error && /Generated examination credentials are invalid/i.test(error.message || "")) {
+        // The database has not yet been updated to accept 8-digit PINs.
+        // Fall back to the legacy 16-character format so credential generation keeps working.
+        warning = "The database still expects the legacy 16-character PIN format. Apply database/hotfix-issue-exam-access-batch.sql to switch to 8-digit PINs; credentials were generated in the legacy format.";
+        accesses = buildAccesses(() => randomBytes(8).toString("hex").toUpperCase());
+        ({ data, error } = await admin.rpc("issue_exam_access_batch", {
+            p_exam_id: examId,
+            p_admin_id: user.id,
+            p_accesses: accesses
+        }));
+    }
     errorFromDb(error, "Unable to issue examination credentials.");
-    return json({ credentials: data || [] }, 201);
+    return json({ credentials: data || [], warning }, 201);
 }
 
 async function sendExamCredentials(request, admin, user, examId) {
@@ -1275,16 +1289,28 @@ async function adminRoute(request, parts, admin, user) {
         const action = requireOneOf(parts[3], ["schedule", "publish", "unpublish", "cancel"], "action");
         if (action === "publish") {
             const { data: assigned, error: assignedError } = await admin.from("examination_questions")
-                .select("questions(subject,question_number)")
+                .select("question_id,questions(id,subject,question_number,published)")
                 .eq("examination_id", parts[2]);
             errorFromDb(assignedError);
             const seenNumbers = new Set();
+            const unpublishedIds = [];
             for (const row of assigned || []) {
                 const question = row.questions;
-                if (!question || question.question_number == null) continue;
+                if (!question) continue;
+                if (!question.published) unpublishedIds.push(question.id);
+                if (question.question_number == null) continue;
                 const key = `${question.subject}:${question.question_number}`;
                 if (seenNumbers.has(key)) throw new HttpError(409, `Question number ${question.question_number} is duplicated in ${question.subject}.`);
                 seenNumbers.add(key);
+            }
+            if (unpublishedIds.length) {
+                // Publishing the examination publishes its assigned questions so the
+                // publish step cannot be blocked by drafts that were left unpublished.
+                const { error: publishError } = await admin.from("questions")
+                    .update({ published: true, updated_at: new Date().toISOString() })
+                    .in("id", unpublishedIds);
+                errorFromDb(publishError, "Unable to publish the assigned examination questions.");
+                await audit(admin, user.id, "question.published_for_exam", "examination", parts[2], { count: unpublishedIds.length });
             }
         }
         const { data, error } = await admin.rpc("transition_scheduled_exam", {

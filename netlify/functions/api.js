@@ -549,8 +549,8 @@ async function handleExam(request, parts, admin) {
                 throw new HttpError(409, "Complete candidate check-in and acknowledge the examination instructions before starting.");
             }
             const examNumber = requireText(body.examinationNumber, "Examination number", { min: 8, max: 32 }).toUpperCase();
-            if (!/^SP\d{2}-[A-F0-9]{10}$/.test(examNumber) || !/^[A-F0-9]{16}$/.test(pin.toUpperCase())) {
-                throw new HttpError(400, "Enter the examination number and 16-character PIN shown on your access message.");
+            if (!/^SP\d{2}-[A-F0-9]{10}$/.test(examNumber) || !/^([0-9]{8}|[A-F0-9]{16})$/.test(pin.toUpperCase())) {
+                throw new HttpError(400, "Enter the examination number and PIN shown on your access message.");
             }
             ({ data: attempt, error } = await admin.rpc("start_scheduled_exam_attempt", {
                 p_candidate_id: user.id,
