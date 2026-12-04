@@ -1106,7 +1106,7 @@ body.admin-body { min-height: 100vh; background: #f3f6fb; color: #12203a; }
 .admin-body .result-subject-scores span,.admin-body .result-subject-scores strong { display: block; }
 .admin-body .result-subject-scores span { color: #8492a6; font-size: .57rem; font-weight: 800; }
 .admin-body .result-subject-scores strong { margin-top: 5px; color: #1d4ed8; font-size: 1rem; }
-.admin-body .modal-overlay:not([hidden]) { position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; padding: 18px; background: rgba(8,20,42,.68); backdrop-filter: blur(4px); }
+.admin-body .modal-overlay:not([hidden]) { position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; padding: 18px; background: rgba(8,20,42,.68); backdrop-filter: blur(4px); visibility: visible; opacity: 1; }
 .admin-body .confirmation-modal { width: min(460px,100%); padding: clamp(22px,5vw,30px); border: 1px solid #e2eaf4; border-radius: 13px; background: #fff; box-shadow: 0 25px 75px rgba(0,0,0,.24); }
 .admin-body .confirmation-modal h2 { margin: 8px 0; color: #172033; font-size: 1.2rem; }
 .admin-body .confirmation-modal p { color: #64748b; font-size: .78rem; line-height: 1.7; }
@@ -1512,3 +1512,16 @@ body.admin-body { min-height: 100vh; background: #f3f6fb; color: #12203a; }
         min-height: 150px;
     }
 }
+/* Candidate answer inspection inside the existing result detail panel */
+.admin-body .result-answers-section { margin-top: 16px; padding: 14px; border: 1px solid #e2eaf4; border-radius: 8px; background: #fff; }
+.admin-body .result-answers-section h4 { margin: 0 0 6px; font-size: .95rem; color: #172033; }
+.admin-body .result-answers-section > p { color: #64748b; font-size: .78rem; line-height: 1.6; }
+.admin-body .result-answers-list { margin-top: 10px; max-height: 420px; overflow-y: auto; display: grid; gap: 6px; }
+.admin-body .result-answer-item { border: 1px solid #e2eaf4; border-radius: 7px; background: #fff; }
+.admin-body .result-answer-item.answer-correct { border-color: #b7e4c7; }
+.admin-body .result-answer-item.answer-wrong { border-color: #f5c2c7; }
+.admin-body .result-answer-item summary { padding: 8px 10px; cursor: pointer; font-size: .74rem; font-weight: 600; color: #172033; }
+.admin-body .result-answer-item.answer-correct summary { color: #147a43; }
+.admin-body .result-answer-item.answer-wrong summary { color: #a4262c; }
+.admin-body .result-answer-body { padding: 8px 12px 12px; border-top: 1px solid #eef3fa; }
+.admin-body .result-answer-body p { margin: 6px 0; color: #40495c; font-size: .76rem; line-height: 1.6; }
