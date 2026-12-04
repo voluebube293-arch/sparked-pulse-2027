@@ -1441,3 +1441,35 @@ body.exam-body { min-height: 100vh; background: #f1f5fb; color: #14213d; }
         background: #fff7ed;
     }
 }
+/* Underlined tested expressions inside question prompts */
+.exam-body u.tested-expression,
+.review-body u.tested-expression {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    font-weight: 600;
+    color: inherit;
+}
+
+/* Submit modal notices */
+.exam-body .confirmation-modal .modal-warning {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    color: #9a3412;
+    font-size: .78rem;
+    line-height: 1.6;
+}
+
+.exam-body .confirmation-modal .modal-error {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: .78rem;
+    line-height: 1.6;
+}

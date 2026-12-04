@@ -90,12 +90,20 @@
         renderMath(container, value) {
             container.replaceChildren();
             const source = String(value ?? "");
-            const expressions = /(\$\$[\s\S]+?\$\$|\$[^$\n]+\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\])/g;
+            const expressions = /(\$\$[\s\S]+?\$\$|\$[^$\n]+\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]|__[^_\n]+__)/g;
             let cursor = 0;
             for (const match of source.matchAll(expressions)) {
                 const index = match.index;
                 if (index > cursor) container.append(document.createTextNode(source.slice(cursor, index)));
                 const token = match[0];
+                if (token.startsWith("__") && token.endsWith("__")) {
+                    const underlined = document.createElement("u");
+                    underlined.className = "tested-expression";
+                    underlined.textContent = token.slice(2, -2);
+                    container.append(underlined);
+                    cursor = index + token.length;
+                    continue;
+                }
                 const display = token.startsWith("$$") || token.startsWith("\\[");
                 const latex = token.startsWith("$$") ? token.slice(2, -2) : token.startsWith("\\[") ? token.slice(2, -2) : token.startsWith("\\(") ? token.slice(2, -2) : token.slice(1, -1);
                 if (window.katex) {

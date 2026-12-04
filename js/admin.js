@@ -4,6 +4,21 @@
     const api = window.SparkEdAPI;
     const byId = (id) => document.getElementById(id);
 
+    function renderMarkedText(element, value) {
+        element.replaceChildren();
+        const source = String(value ?? "");
+        const markers = /__[^_\n]+__/g;
+        let cursor = 0;
+        for (const match of source.matchAll(markers)) {
+            if (match.index > cursor) element.append(document.createTextNode(source.slice(cursor, match.index)));
+            const underlined = document.createElement("u");
+            underlined.textContent = match[0].slice(2, -2);
+            element.append(underlined);
+            cursor = match.index + match[0].length;
+        }
+        if (cursor < source.length) element.append(document.createTextNode(source.slice(cursor)));
+    }
+
     const views = [
         "overview",
         "candidates",
@@ -1472,7 +1487,7 @@
                 card.append(note);
             }
             const prompt = document.createElement("p");
-            prompt.textContent = question.prompt;
+            renderMarkedText(prompt, question.prompt);
             card.append(prompt);
             if (question.imageUrl) {
                 const image = document.createElement("img");

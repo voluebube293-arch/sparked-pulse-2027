@@ -246,6 +246,13 @@
         flushQueue();
     }
 
+    function createIdempotencyKey() {
+        if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+        const bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    }
+
     async function submitExam(automatic = false) {
         if (state.submitted) return;
         state.submitted = true;
@@ -256,7 +263,7 @@
         try {
             await flushQueue();
             const result = await api.post("/exam/submit", {
-                idempotencyKey: crypto.randomUUID(),
+                idempotencyKey: createIdempotencyKey(),
                 pendingAnswers: [...state.pending.values()]
             });
             sessionStorage.removeItem(storageKey(state.attempt.id));
@@ -269,6 +276,10 @@
             if (automatic) setText("timeExpiredStatus", `${error.message} Reconnecting will retry submission.`);
             else {
                 byId("timeExpiredModal").hidden = true;
+                byId("submitModal").hidden = false;
+                const modalError = byId("submitModalError");
+                modalError.textContent = `${error.message} Your answers are still saved; confirm submission again to retry.`;
+                modalError.hidden = false;
                 status(error.message, "error");
             }
         }
@@ -362,6 +373,11 @@
             setText("modalAnswered", state.questions.filter((question) => state.answers.has(question.id)).length);
             setText("modalUnanswered", state.questions.filter((question) => !state.answers.has(question.id)).length);
             setText("modalReview", state.review.size);
+            byId("submitModalError").hidden = true;
+            const warning = byId("modalUnansweredWarning");
+            const unanswered = state.questions.filter((question) => !state.answers.has(question.id)).length;
+            warning.textContent = `You still have ${unanswered} unanswered question${unanswered === 1 ? "" : "s"}. Unanswered questions score zero. You may continue the examination instead of submitting.`;
+            warning.hidden = unanswered === 0;
             openModal(byId("submitModal"));
         });
         byId("cancelSubmit").addEventListener("click", () => { byId("submitModal").hidden = true; });
