@@ -714,7 +714,23 @@ async function handleExam(request, parts, admin) {
         const idempotencyKey = requireText(body.idempotencyKey, "Submission key", { min: 8, max: 100 });
         const pendingAnswers = Array.isArray(body.pendingAnswers) ? body.pendingAnswers.slice(0, 1000) : [];
         const attempt = await getAttempt(admin, user.id, { status: "in_progress" });
-        if (!attempt) throw new HttpError(404, "No examination attempt was found.");
+        if (!attempt) {
+            // Idempotent retry: the attempt was already submitted (for example the
+            // confirmation response was lost). Return the recorded submission instead
+            // of an error so the candidate is not stranded on the examination page.
+            const { data: prior, error: priorError } = await admin.from("attempts")
+                .select("id,exam_id,status,submission_reference,submitted_at,submission_key")
+                .eq("candidate_id", user.id)
+                .eq("status", "submitted")
+                .order("submitted_at", { ascending: false })
+                .limit(1)
+                .maybeSingle();
+            if (priorError) supabaseError(priorError);
+            if (prior) {
+                return json({ submitted: true, status: prior.status, submissionReference: prior.submission_reference, submittedAt: prior.submitted_at, alreadySubmitted: true }, 200);
+            }
+            throw new HttpError(404, "No examination attempt was found.");
+        }
         const completed = await finalizeAttempt(admin, user, attempt, idempotencyKey, pendingAnswers);
         if (attempt.exam_id) {
             const { error: eventError } = await admin.from("examination_security_events").insert({
