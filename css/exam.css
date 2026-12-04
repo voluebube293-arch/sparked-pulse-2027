@@ -1106,7 +1106,7 @@ body.exam-body { min-height: 100vh; background: #f1f5fb; color: #14213d; }
 .exam-body .sidebar-submit { margin-top: 14px; padding-top: 13px; border-top: 1px solid #edf1f7; }
 .exam-body .sidebar-submit p,.exam-body .sidebar-submit small { color: #8492a6; font-size: .61rem; line-height: 1.55; }
 .exam-body .sidebar-submit .button { margin: 10px 0 5px; font-size: .68rem; }
-.exam-body .modal-overlay:not([hidden]) { position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; padding: 18px; background: rgba(8,20,42,.68); backdrop-filter: blur(4px); animation: modalFade .2s ease both; }
+.exam-body .modal-overlay:not([hidden]) { position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; padding: 18px; background: rgba(8,20,42,.68); backdrop-filter: blur(4px); animation: modalFade .2s ease both; visibility: visible; opacity: 1; }
 .exam-body .confirmation-modal { width: min(470px,100%); max-height: min(90vh,760px); overflow-y: auto; padding: clamp(22px,5vw,32px); border: 1px solid #e2eaf4; border-radius: 14px; background: #fff; box-shadow: 0 25px 75px rgba(0,0,0,.24); animation: modalSlide .25s ease both; }
 .exam-body .modal-icon { width: 44px; height: 44px; display: grid; place-items: center; margin-bottom: 15px; border-radius: 12px; background: #eff6ff; color: #2563eb; font-size: 1.2rem; font-weight: 800; }
 .exam-body .confirmation-modal h2 { margin: 7px 0; font-size: 1.35rem; }

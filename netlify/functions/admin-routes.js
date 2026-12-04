@@ -850,13 +850,30 @@ async function getResult(id, admin) {
     const { data: result, error } = await admin.from("results").select("*").eq("id", id).maybeSingle();
     errorFromDb(error);
     if (!result) throw new HttpError(404, "Result not found.");
-    const [{ data: candidate, error: candidateError }, { data: attempt, error: attemptError }] = await Promise.all([
+    const [{ data: candidate, error: candidateError }, { data: attempt, error: attemptError }, { data: answers, error: answersError }, { data: positions, error: positionsError }] = await Promise.all([
         admin.from("profiles").select("id,full_name,email").eq("id", result.candidate_id).single(),
-        admin.from("attempts").select("id,submission_reference,submitted_at,started_at").eq("id", result.attempt_id).single()
+        admin.from("attempts").select("id,submission_reference,submitted_at,started_at").eq("id", result.attempt_id).single(),
+        admin.from("result_answers").select("question_id,selected_answer,correct_answer,is_correct,marks,explanation,question_snapshot").eq("result_id", id),
+        admin.from("attempt_questions").select("question_id,position").eq("attempt_id", result.attempt_id)
     ]);
     errorFromDb(candidateError);
     errorFromDb(attemptError);
-    return { ...result, candidate, submissionReference: attempt.submission_reference, submittedAt: attempt.submitted_at, startedAt: attempt.started_at };
+    errorFromDb(answersError);
+    errorFromDb(positionsError);
+    const positionMap = new Map((positions || []).map((item) => [item.question_id, item.position]));
+    const candidateAnswers = (answers || []).map((item) => {
+        const snapshot = item.question_snapshot || {};
+        return {
+            position: positionMap.get(item.question_id) ?? null,
+            subject: snapshot.subject || "",
+            prompt: snapshot.prompt || "",
+            selectedAnswer: item.selected_answer,
+            correctAnswer: item.correct_answer,
+            isCorrect: Boolean(item.is_correct),
+            marks: Number(item.marks || 0)
+        };
+    }).sort((left, right) => (left.position ?? 9999) - (right.position ?? 9999));
+    return { ...result, candidate, submissionReference: attempt.submission_reference, submittedAt: attempt.submitted_at, startedAt: attempt.started_at, answers: candidateAnswers };
 }
 
 async function updateResultStatus(admin, user, resultId, nextStatus, notes = "") {

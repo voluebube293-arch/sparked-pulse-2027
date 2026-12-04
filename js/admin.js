@@ -1675,6 +1675,7 @@
             result.aggregate ?? "—";
 
         byId("resultCandidateName").textContent =
+            result.candidate?.full_name ||
             result.candidate?.fullName ||
             result.candidateName ||
             "Candidate";
@@ -1685,7 +1686,9 @@
             "";
 
         byId("adminReviewNotes").value =
-            result.reviewNotes || "";
+            result.review_notes || "";
+
+        renderCandidateAnswers(result.answers || []);
 
         renderCorrectionFields(scores);
 
@@ -1695,6 +1698,71 @@
             behavior: "smooth",
             block: "nearest"
         });
+    }
+
+    function renderCandidateAnswers(answers) {
+        let section = byId("resultAnswersSection");
+        if (!section) {
+            section = document.createElement("section");
+            section.id = "resultAnswersSection";
+            section.className = "result-answers-section";
+            byId("resultDetailPanel").insertBefore(
+                section,
+                byId("resultDetailPanel").querySelector(".form-group")
+            );
+        }
+        section.replaceChildren();
+
+        const heading = document.createElement("h4");
+        heading.textContent = "Candidate's submitted answers";
+        section.append(heading);
+
+        if (!answers.length) {
+            const empty = document.createElement("p");
+            empty.textContent = "No per-question answer records were stored for this submission.";
+            section.append(empty);
+            return;
+        }
+
+        const summary = document.createElement("p");
+        const answered = answers.filter((item) => item.selectedAnswer).length;
+        summary.textContent = `${answered} answered of ${answers.length} questions. Open a question to inspect the candidate's choice against the answer key.`;
+        section.append(summary);
+
+        const list = document.createElement("div");
+        list.className = "result-answers-list";
+
+        for (const item of answers) {
+            const details = document.createElement("details");
+            details.className = "result-answer-item";
+            if (item.selectedAnswer && item.isCorrect) details.classList.add("answer-correct");
+            else if (item.selectedAnswer) details.classList.add("answer-wrong");
+
+            const label = document.createElement("summary");
+            const state = item.selectedAnswer
+                ? (item.isCorrect ? "correct" : "wrong")
+                : "not answered";
+            label.textContent = `Q${item.position ?? "—"} · ${(item.subject || "").toUpperCase()} · ${state}${item.selectedAnswer ? ` · chose ${item.selectedAnswer}` : ""}${item.correctAnswer ? ` · key ${item.correctAnswer}` : ""} · ${item.marks} mark(s)`;
+            details.append(label);
+
+            const body = document.createElement("div");
+            body.className = "result-answer-body";
+
+            const prompt = document.createElement("p");
+            renderMarkedText(prompt, item.prompt);
+            body.append(prompt);
+
+            const chosen = document.createElement("p");
+            chosen.textContent = `Candidate selected: ${item.selectedAnswer || "— (no answer)"}`;
+            const key = document.createElement("p");
+            key.textContent = `Answer key: ${item.correctAnswer || "—"}`;
+            body.append(chosen, key);
+
+            details.append(body);
+            list.append(details);
+        }
+
+        section.append(list);
     }
 
     function renderCorrectionFields(scores) {
