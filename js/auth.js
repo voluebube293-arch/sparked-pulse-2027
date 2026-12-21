@@ -58,9 +58,19 @@
                 });
                 registrationForm.reset();
                 document.getElementById("jambYear").value = "2027";
-                showAlert(result.requiresEmailConfirmation
-                    ? "Registration complete. Check your email to confirm your account before signing in."
-                    : "Registration complete. Sign in with your email and password to continue.", "success");
+                if (result.requiresEmailConfirmation) {
+                    showAlert("Registration complete. Check your email to confirm your account, then sign in to open your student dashboard.", "success");
+                    return;
+                }
+                showAlert("Registration complete. Opening your student dashboard...", "success");
+                try {
+                    const session = await api.post("/auth/login", { email, password });
+                    const user = session?.user || session;
+                    location.assign(user?.role === "admin" ? "admin.html" : "instructions.html");
+                    return;
+                } catch {
+                    showAlert("Registration complete. Sign in with your email and password to open your student dashboard.", "success");
+                }
             } catch (error) {
                 showAlert(error.message);
             } finally {
