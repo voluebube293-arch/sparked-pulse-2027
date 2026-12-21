@@ -40,7 +40,7 @@
         submit.disabled = true;
         try {
             await window.SparkEdAPI.post("/auth/accept-invite", { accessToken: token, password, confirmPassword });
-            location.replace("instructions.html");
+            location.replace("dashboard.html");
         } catch (error) {
             showError(error.message || "Unable to set the password. Request a new invitation.");
             submit.disabled = false;

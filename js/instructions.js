@@ -176,7 +176,7 @@
             empty.className = "scheduled-exam-empty";
             empty.textContent = "This examination is not available to your account. Return to your dashboard to choose an available examination.";
             const back = document.createElement("a");
-            back.href = "instructions.html";
+            back.href = "dashboard.html#exams";
             back.className = "button button-outline scheduled-exam-select";
             back.textContent = "Back to available examinations";
             list.append(empty, back);
