@@ -462,7 +462,7 @@
             state.serverConnected = false;
                 if (error.status !== 0) {
                     if (error.status === 401) location.replace("login.html");
-                    else if (error.status === 404 || error.status === 409) location.replace("instructions.html");
+                    else if (error.status === 404 || error.status === 409) location.replace("dashboard.html");
                     else {
                         status(error.message, "error");
                         byId("questionText").textContent = `${error.message} Refresh this page to retry.`;
@@ -517,7 +517,7 @@
             flushQueue();
         } catch (error) {
             if (error.status === 401) { location.replace("login.html"); return; }
-            if (error.status === 404 || error.status === 409) { location.replace("instructions.html"); return; }
+            if (error.status === 404 || error.status === 409) { location.replace("dashboard.html"); return; }
             status(error.message, "error");
             byId("questionText").textContent = `${error.message} Refresh this page to retry.`;
         }

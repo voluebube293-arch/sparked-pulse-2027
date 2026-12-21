@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#071426">
+
+    <title>Student Dashboard | SparkEd Pulse™ 2027</title>
+
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+
+<body class="portal-body">
+
+    <a class="portal-skip-link" href="#portalMain">Skip to main content</a>
+
+    <div class="portal-shell">
+
+        <!-- SIDEBAR NAVIGATION -->
+        <aside class="portal-sidebar" id="portalSidebar" aria-label="Student navigation">
+
+            <div class="portal-sidebar-head">
+                <a href="#dashboard" class="brand-lockup portal-brand" data-nav="dashboard">
+                    <span class="brand-symbol">S</span>
+                    <span class="brand-text">
+                        <strong>SPARKED</strong>
+                        <b>PULSE<sup>™</sup></b>
+                        <small>2027</small>
+                    </span>
+                </a>
+                <button type="button" class="portal-icon-button portal-sidebar-close" id="sidebarClose" aria-label="Close navigation">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+            </div>
+
+            <span class="portal-nav-label">STUDENT PORTAL</span>
+
+            <nav class="portal-nav" aria-label="Student dashboard">
+                <ul>
+                    <li><a href="#dashboard" data-nav="dashboard">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg>
+                        <span>Dashboard</span>
+                    </a></li>
+                    <li><a href="#exams" data-nav="exams">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l3 3v15H4V3h3zM8 9h8M8 13h8M8 17h5"/></svg>
+                        <span>Available Examinations</span>
+                        <span class="portal-nav-count" id="navExamCount" hidden></span>
+                    </a></li>
+                    <li><a href="#results" data-nav="results">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8L3.5 9.2l5.9-.9z"/></svg>
+                        <span>My Results</span>
+                    </a></li>
+                    <li><a href="#resources" data-nav="resources">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 5.5 14.5 4 17.5 4 20 5.5V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0zM12 5.5V19"/></svg>
+                        <span>Study Resources</span>
+                    </a></li>
+                    <li><a href="#progress" data-nav="progress">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+                        <span>My Progress</span>
+                    </a></li>
+                    <li><a href="#notifications" data-nav="notifications">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 20a2 2 0 004 0"/></svg>
+                        <span>Notifications</span>
+                        <span class="portal-nav-count portal-nav-count-alert" id="navNotificationCount" hidden></span>
+                    </a></li>
+                    <li><a href="#history" data-nav="history">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 103-6.7M3 4v5h5M12 7v5l3 2"/></svg>
+                        <span>Examination History</span>
+                    </a></li>
+                    <li><a href="#profile" data-nav="profile">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/></svg>
+                        <span>My Profile</span>
+                    </a></li>
+                    <li><a href="#settings" data-nav="settings">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
+                        <span>Settings</span>
+                    </a></li>
+                </ul>
+            </nav>
+
+            <div class="portal-sidebar-foot">
+                <a href="#profile" class="portal-sidebar-user" data-nav="profile">
+                    <span class="portal-avatar" id="sidebarAvatar" aria-hidden="true">S</span>
+                    <span>
+                        <strong id="sidebarName">Student</strong>
+                        <small id="sidebarCandidateNumber">Candidate</small>
+                    </span>
+                </a>
+                <button type="button" class="portal-signout" data-signout>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>
+                    Sign out
+                </button>
+            </div>
+        </aside>
+
+        <div class="portal-backdrop" id="sidebarBackdrop" hidden></div>
+
+        <div class="portal-main-wrap">
+
+            <!-- TOP BAR -->
+            <header class="portal-topbar">
+                <button type="button" class="portal-icon-button portal-menu-toggle" id="sidebarOpen" aria-label="Open navigation" aria-controls="portalSidebar" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+                <div class="portal-topbar-title">
+                    <span class="portal-breadcrumb">Student portal</span>
+                    <h1 id="viewTitle">Dashboard</h1>
+                </div>
+                <div class="portal-topbar-actions">
+                    <button type="button" class="portal-icon-button" id="refreshData" aria-label="Refresh dashboard data" title="Refresh">
+                        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <a href="#notifications" class="portal-icon-button portal-bell" data-nav="notifications" aria-label="Notifications" id="topbarBell">
+                        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 20a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+                        <span class="portal-bell-dot" id="topbarBellCount" hidden></span>
+                    </a>
+                    <a href="#profile" class="portal-topbar-user" data-nav="profile" aria-label="My profile">
+                        <span class="portal-avatar" id="topbarAvatar" aria-hidden="true">S</span>
+                        <span class="portal-topbar-name" id="topbarName">Student</span>
+                    </a>
+                </div>
+            </header>
+
+            <main class="portal-main" id="portalMain" tabindex="-1">
+
+                <div class="portal-alert" id="portalAlert" role="alert" hidden></div>
+
+                <div class="portal-loading" id="portalLoading" role="status">
+                    <span class="portal-spinner" aria-hidden="true"></span>
+                    Loading your student dashboard…
+                </div>
+
+                <!-- DASHBOARD -->
+                <section class="portal-view" data-view="dashboard" aria-labelledby="welcomeHeading" hidden>
+
+                    <div class="welcome-hero">
+                        <div class="welcome-hero-copy">
+                            <span class="welcome-date" id="welcomeDate"></span>
+                            <h2 id="welcomeHeading"><span id="welcomeGreeting">Welcome</span>, <span id="welcomeName">Student</span>.</h2>
+                            <p id="welcomeSummary">Here is everything happening with your SparkEd Pulse™ examinations.</p>
+                            <div class="welcome-actions">
+                                <a href="#exams" class="button button-primary" data-nav="exams">Browse available examinations</a>
+                                <a href="#results" class="button welcome-ghost" data-nav="results">View my results</a>
+                            </div>
+                        </div>
+                        <dl class="welcome-id">
+                            <div><dt>Candidate number</dt><dd id="welcomeCandidateNumber">—</dd></div>
+                            <div><dt>JAMB year</dt><dd id="welcomeJambYear">2027</dd></div>
+                        </dl>
+                    </div>
+
+                    <div class="active-attempt-banner" id="activeAttemptBanner" hidden>
+                        <div>
+                            <strong>Examination in progress</strong>
+                            <p id="activeAttemptText">Your examination is still running.</p>
+                        </div>
+                        <a href="exam.html" class="button button-primary" id="activeAttemptResume">Resume examination</a>
+                    </div>
+
+                    <div class="stat-tiles" id="statTiles"></div>
+
+                    <div class="dashboard-grid">
+                        <article class="portal-card">
+                            <header class="portal-card-head">
+                                <h3>Upcoming examinations</h3>
+                                <a href="#exams" data-nav="exams">View all</a>
+                            </header>
+                            <div id="homeUpcoming" class="portal-card-body"></div>
+                        </article>
+
+                        <article class="portal-card">
+                            <header class="portal-card-head">
+                                <h3>Recent published results</h3>
+                                <a href="#results" data-nav="results">All results</a>
+                            </header>
+                            <div id="homeResults" class="portal-card-body"></div>
+                        </article>
+
+                        <article class="portal-card">
+                            <header class="portal-card-head">
+                                <h3>Subject progress</h3>
+                                <a href="#progress" data-nav="progress">Full progress</a>
+                            </header>
+                            <div id="homeSubjects" class="portal-card-body"></div>
+                        </article>
+
+                        <article class="portal-card">
+                            <header class="portal-card-head">
+                                <h3>Notifications</h3>
+                                <a href="#notifications" data-nav="notifications">See all</a>
+                            </header>
+                            <div id="homeNotifications" class="portal-card-body"></div>
+                        </article>
+                    </div>
+
+                    <div class="section-head">
+                        <h3>Quick access</h3>
+                    </div>
+                    <div class="quick-grid">
+                        <a href="#exams" class="quick-card" data-nav="exams">
+                            <span class="quick-icon quick-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l3 3v15H4V3h3zM8 9h8M8 13h8M8 17h5"/></svg></span>
+                            <strong>Available Examinations</strong>
+                            <small>See published examinations and open the instructions.</small>
+                        </a>
+                        <a href="#results" class="quick-card" data-nav="results">
+                            <span class="quick-icon quick-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8L3.5 9.2l5.9-.9z"/></svg></span>
+                            <strong>My Results</strong>
+                            <small>Scores, subject breakdowns and answer review.</small>
+                        </a>
+                        <a href="#resources" class="quick-card" data-nav="resources">
+                            <span class="quick-icon quick-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 5.5 14.5 4 17.5 4 20 5.5V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0zM12 5.5V19"/></svg></span>
+                            <strong>Study Resources</strong>
+                            <small>Subject guides and topics to revise next.</small>
+                        </a>
+                        <a href="#progress" class="quick-card" data-nav="progress">
+                            <span class="quick-icon quick-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+                            <strong>My Progress</strong>
+                            <small>Track your performance across subjects.</small>
+                        </a>
+                        <a href="#history" class="quick-card" data-nav="history">
+                            <span class="quick-icon quick-slate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 103-6.7M3 4v5h5M12 7v5l3 2"/></svg></span>
+                            <strong>Examination History</strong>
+                            <small>Every attempt with references and status.</small>
+                        </a>
+                        <a href="#profile" class="quick-card" data-nav="profile">
+                            <span class="quick-icon quick-sky"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/></svg></span>
+                            <strong>My Profile</strong>
+                            <small>Keep your contact details up to date.</small>
+                        </a>
+                    </div>
+                </section>
+
+                <!-- AVAILABLE EXAMINATIONS -->
+                <section class="portal-view" data-view="exams" aria-labelledby="examsHeading" hidden>
+                    <div class="view-intro">
+                        <div>
+                            <h2 id="examsHeading">Available examinations</h2>
+                            <p>Examinations published by the SparkEd Pulse™ administrators for your account. Select an open examination to read its details and instructions, complete check-in and enter your PIN.</p>
+                        </div>
+                    </div>
+                    <div class="portal-filter" role="group" aria-label="Filter examinations">
+                        <button type="button" class="portal-chip is-active" data-exam-filter="all" aria-pressed="true">All</button>
+                        <button type="button" class="portal-chip" data-exam-filter="open" aria-pressed="false">Open now</button>
+                        <button type="button" class="portal-chip" data-exam-filter="upcoming" aria-pressed="false">Upcoming</button>
+                        <button type="button" class="portal-chip" data-exam-filter="completed" aria-pressed="false">Completed &amp; closed</button>
+                    </div>
+                    <p class="portal-inline-error" id="examAvailabilityError" role="alert" hidden></p>
+                    <div class="exam-list" id="examList" aria-live="polite"></div>
+                </section>
+
+                <!-- MY RESULTS -->
+                <section class="portal-view" data-view="results" aria-labelledby="resultsHeading" hidden>
+                    <div class="view-intro">
+                        <div>
+                            <h2 id="resultsHeading">My results</h2>
+                            <p>Results appear here once the examination administrators publish them. Published results include your subject scores and a full answer review.</p>
+                        </div>
+                    </div>
+                    <div class="stat-tiles stat-tiles-compact" id="resultsSummary"></div>
+                    <div id="resultsList" class="results-list"></div>
+                </section>
+
+                <!-- STUDY RESOURCES -->
+                <section class="portal-view" data-view="resources" aria-labelledby="resourcesHeading" hidden>
+                    <div class="view-intro">
+                        <div>
+                            <h2 id="resourcesHeading">Study resources</h2>
+                            <p>Revision guides for each SparkEd Pulse™ subject, plus the topics your published results suggest you revisit first.</p>
+                        </div>
+                    </div>
+                    <article class="portal-card focus-card">
+                        <header class="portal-card-head">
+                            <h3>Recommended for you</h3>
+                            <a href="#progress" data-nav="progress">See progress</a>
+                        </header>
+                        <div id="resourceFocus" class="portal-card-body"></div>
+                    </article>
+                    <div class="portal-filter" role="group" aria-label="Filter study resources by subject">
+                        <button type="button" class="portal-chip is-active" data-resource-filter="all" aria-pressed="true">All subjects</button>
+                        <button type="button" class="portal-chip" data-resource-filter="english" aria-pressed="false">English Language</button>
+                        <button type="button" class="portal-chip" data-resource-filter="biology" aria-pressed="false">Biology</button>
+                        <button type="button" class="portal-chip" data-resource-filter="chemistry" aria-pressed="false">Chemistry</button>
+                        <button type="button" class="portal-chip" data-resource-filter="physics" aria-pressed="false">Physics</button>
+                    </div>
+                    <div class="resource-grid" id="resourceList"></div>
+                    <article class="portal-card">
+                        <header class="portal-card-head"><h3>CBT examination technique</h3></header>
+                        <ol class="technique-list" id="techniqueList"></ol>
+                    </article>
+                </section>
+
+                <!-- MY PROGRESS -->
+                <section class="portal-view" data-view="progress" aria-labelledby="progressHeading" hidden>
+                    <div class="view-intro">
+                        <div>
+                            <h2 id="progressHeading">My progress</h2>
+                            <p>Calculated from your published results. Progress updates each time a new result is published.</p>
+                        </div>
+                    </div>
+                    <div class="stat-tiles stat-tiles-compact" id="progressStats"></div>
+                    <div class="progress-layout">
+                        <article class="portal-card">
+                            <header class="portal-card-head"><h3>Performance by subject</h3></header>
+                            <div id="progressSubjects" class="portal-card-body"></div>
+                        </article>
+                        <article class="portal-card">
+                            <header class="portal-card-head"><h3>Score trend</h3></header>
+                            <div id="progressTrend" class="portal-card-body"></div>
+                        </article>
+                        <article class="portal-card">
+                            <header class="portal-card-head">
+                                <h3>Topics to revisit</h3>
+                                <a href="#resources" data-nav="resources">Study resources</a>
+                            </header>
+                            <div id="progressFocus" class="portal-card-body"></div>
+                        </article>
+                        <article class="portal-card">
+                            <header class="portal-card-head"><h3>Strongest topics</h3></header>
+                            <div id="progressStrong" class="portal-card-body"></div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- NOTIFICATIONS -->
+                <section class="portal-view" data-view="notifications" aria-labelledby="notificationsHeading" hidden>
+                    <div class="view-intro">
+                        <div>
+                            <h2 id="notificationsHeading">Notifications</h2>
+                            <p>Examination schedules, check-in reminders, submissions and result publications for your account.</p>
+                        </div>
+                        <button type="button" class="button button-outline" id="markAllRead">Mark all as read</button>
+                    </div>
+                    <div class="portal-filter" role="group" aria-label="Filter notifications">
+                        <button type="button" class="portal-chip is-active" data-notification-filter="all" aria-pressed="true">All</button>
+                        <button type="button" class="portal-chip" data-notification-filter="unread" aria-pressed="false">Unread</button>
+                        <button type="button" class="portal-chip" data-notification-filter="exam" aria-pressed="false">Examinations</button>
+                        <button type="button" class="portal-chip" data-notification-filter="result" aria-pressed="false">Results</button>
+                        <button type="button" class="portal-chip" data-notification-filter="action" aria-pressed="false">Action needed</button>
+                    </div>
+                    <ul class="notification-list" id="notificationList" aria-live="polite"></ul>
+                    <button type="button" class="portal-text-button" id="restoreDismissed" hidden>Show dismissed notifications</button>
+                </section>
+
+                <!-- EXAMINATION HISTORY -->
+                <section class="portal-view" data-view="history" aria-labelledby="historyHeading" hidden>
+                    <div class="view-intro">
+                        <div>
+                            <h2 id="historyHeading">Examination history</h2>
+                            <p>Every examination attempt on your account, with submission references and result status.</p>
+                        </div>
+                    </div>
+                    <div class="history-table-wrap">
+                        <table class="history-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Examination</th>
+                                    <th scope="col">Started</th>
+                                    <th scope="col">Submitted</th>
+                                    <th scope="col">Reference</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Result</th>
+                                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyBody"></tbody>
+                        </table>
+                    </div>
+                    <div id="historyEmpty"></div>
+                </section>
+
+                <!-- MY PROFILE -->
+                <section class="portal-view" data-view="profile" aria-labelledby="profileHeading" hidden>
+                    <div class="view-intro">
+                        <div>
+                            <h2 id="profileHeading">My profile</h2>
+                            <p>Your name, email and SparkEd candidate number are account details managed by the examination administrators. You can update your contact information below.</p>
+                        </div>
+                    </div>
+                    <div class="profile-layout">
+                        <article class="portal-card profile-card">
+                            <div class="profile-identity">
+                                <span class="portal-avatar portal-avatar-large" id="profileAvatar" aria-hidden="true">S</span>
+                                <div>
+                                    <strong id="profileName">Student</strong>
+                                    <span id="profileEmailLine"></span>
+                                </div>
+                            </div>
+                            <dl class="profile-details" id="profileDetails"></dl>
+                        </article>
+                        <article class="portal-card">
+                            <header class="portal-card-head"><h3>Contact information</h3></header>
+                            <form id="profileForm" class="portal-form" novalidate>
+                                <div class="form-group">
+                                    <label for="profilePhone">Primary phone number</label>
+                                    <input id="profilePhone" name="phoneNumber" type="tel" autocomplete="tel" maxlength="20" required>
+                                    <small id="profilePhoneState"></small>
+                                </div>
+                                <div class="form-group">
+                                    <label for="profileWhatsapp">WhatsApp number (optional)</label>
+                                    <input id="profileWhatsapp" name="whatsappNumber" type="tel" autocomplete="tel" maxlength="20">
+                                    <small id="profileWhatsappState"></small>
+                                </div>
+                                <div class="form-group">
+                                    <label for="profileInstitution">Institution or school (optional)</label>
+                                    <input id="profileInstitution" name="institution" maxlength="160">
+                                </div>
+                                <div class="form-checkbox">
+                                    <input type="checkbox" id="profileWhatsappConsent" name="whatsappUpdatesConsent">
+                                    <label for="profileWhatsappConsent">I agree to receive examination-related updates through the WhatsApp number I entered.</label>
+                                </div>
+                                <div class="portal-form-actions">
+                                    <button class="button button-primary" type="submit">Save contact details</button>
+                                    <button class="button button-outline" type="reset" id="profileReset">Discard changes</button>
+                                </div>
+                                <p class="portal-form-status" id="profileStatus" role="status" aria-live="polite"></p>
+                            </form>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- SETTINGS -->
+                <section class="portal-view" data-view="settings" aria-labelledby="settingsHeading" hidden>
+                    <div class="view-intro">
+                        <div>
+                            <h2 id="settingsHeading">Settings</h2>
+                            <p>Manage your password, active sessions and how the dashboard displays information on this device.</p>
+                        </div>
+                    </div>
+                    <div class="settings-layout">
+                        <article class="portal-card">
+                            <header class="portal-card-head"><h3>Change password</h3></header>
+                            <form id="passwordForm" class="portal-form" novalidate>
+                                <div class="form-group">
+                                    <label for="currentPassword">Current password</label>
+                                    <input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" maxlength="128" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="newPassword">New password</label>
+                                    <input id="newPassword" name="newPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
+                                    <small>At least 10 characters. Other signed-in devices are signed out after the change.</small>
+                                </div>
+                                <div class="form-group">
+                                    <label for="confirmNewPassword">Confirm new password</label>
+                                    <input id="confirmNewPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
+                                </div>
+                                <div class="form-checkbox">
+                                    <input type="checkbox" id="showPasswords">
+                                    <label for="showPasswords">Show passwords</label>
+                                </div>
+                                <div class="portal-form-actions">
+                                    <button class="button button-primary" type="submit">Update password</button>
+                                </div>
+                                <p class="portal-form-status" id="passwordStatus" role="status" aria-live="polite"></p>
+                            </form>
+                        </article>
+
+                        <div class="settings-stack">
+                            <article class="portal-card">
+                                <header class="portal-card-head"><h3>Dashboard preferences</h3></header>
+                                <form id="preferencesForm" class="portal-form">
+                                    <div class="form-checkbox">
+                                        <input type="checkbox" id="pref24Hour" name="use24Hour">
+                                        <label for="pref24Hour">Show times in 24-hour format</label>
+                                    </div>
+                                    <div class="form-checkbox">
+                                        <input type="checkbox" id="prefShowWelcomeTips" name="showWelcomeNotice">
+                                        <label for="prefShowWelcomeTips">Show the welcome and study-resource notification</label>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="prefStartView">Open the portal on</label>
+                                        <select id="prefStartView" name="startView">
+                                            <option value="dashboard">Dashboard</option>
+                                            <option value="exams">Available Examinations</option>
+                                            <option value="results">My Results</option>
+                                            <option value="progress">My Progress</option>
+                                        </select>
+                                    </div>
+                                    <small class="portal-muted">Preferences are saved on this device.</small>
+                                    <p class="portal-form-status" id="preferencesStatus" role="status" aria-live="polite"></p>
+                                </form>
+                            </article>
+
+                            <article class="portal-card">
+                                <header class="portal-card-head"><h3>Sessions &amp; security</h3></header>
+                                <div class="portal-card-body settings-actions">
+                                    <p>Signed in on a shared or lost device? Sign out everywhere except this browser.</p>
+                                    <button type="button" class="button button-outline" id="revokeSessions">Sign out other devices</button>
+                                    <p class="portal-form-status" id="sessionsStatus" role="status" aria-live="polite"></p>
+                                    <hr>
+                                    <p>Finished for now? Sign out of the student portal on this device.</p>
+                                    <button type="button" class="button button-submit" data-signout>Sign out</button>
+                                </div>
+                            </article>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+
+            <footer class="portal-footer">
+                <span>© 2027 SparkEd Pulse™</span>
+                <span>CBT ENGINE · STUDENT PORTAL</span>
+            </footer>
+        </div>
+    </div>
+
+    <script src="js/api.js" defer></script>
+    <script src="js/dashboard.js" defer></script>
+
+</body>
+</html>

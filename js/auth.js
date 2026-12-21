@@ -66,7 +66,7 @@
                 try {
                     const session = await api.post("/auth/login", { email, password });
                     const user = session?.user || session;
-                    location.assign(user?.role === "admin" ? "admin.html" : "instructions.html");
+                    location.assign(user?.role === "admin" ? "admin.html" : "dashboard.html");
                     return;
                 } catch {
                     showAlert("Registration complete. Sign in with your email and password to open your student dashboard.", "success");
@@ -98,7 +98,7 @@
             try {
                 const response = await api.post("/auth/login", { email, password });
                 const user = response?.user || response;
-                location.assign(user?.role === "admin" ? "admin.html" : "instructions.html");
+                location.assign(user?.role === "admin" ? "admin.html" : "dashboard.html");
             } catch (error) {
                 showAlert(error.message);
                 setBusy(loginForm, false);
