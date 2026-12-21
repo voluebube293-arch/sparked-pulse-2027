@@ -15,7 +15,7 @@
 
     <header class="exam-topbar">
 
-        <a href="index.html" class="brand-lockup">
+        <a href="instructions.html" class="brand-lockup">
             <span class="brand-symbol">S</span>
             <span class="brand-text">
                 <strong>SPARKED</strong>
@@ -29,7 +29,10 @@
             CANDIDATE PORTAL
         </div>
 
-        <a href="login.html" class="logout-link">Sign out</a>
+        <nav class="topbar-links" aria-label="Candidate portal">
+            <a href="instructions.html" class="dashboard-back-link">← Back to dashboard</a>
+            <a href="login.html" class="logout-link">Sign out</a>
+        </nav>
 
     </header>
 
@@ -49,7 +52,7 @@
 
                 <p>WELCOME TO YOUR</p>
 
-                <h1>JAMB CBT PRACTICE EXAMINATION</h1>
+                <h1 id="placardExamName">JAMB CBT PRACTICE EXAMINATION</h1>
 
                 <p class="placard-description">
                     Your examination environment is prepared.
@@ -126,9 +129,9 @@
 
         <section class="instructions-section scheduled-exams-section" id="scheduledExamsSection" hidden>
             <div class="section-title">
-                <span class="section-overline">YOUR EXAMINATIONS</span>
-                <h2>Select an examination.</h2>
-                <p>Only examinations assigned to your account are listed here.</p>
+                <span class="section-overline">SELECTED EXAMINATION</span>
+                <h2>Examination details.</h2>
+                <p>Review the examination details and instructions, complete check-in, then enter your examination number and PIN.</p>
             </div>
             <div class="scheduled-exam-list" id="scheduledExamList" aria-live="polite"></div>
         </section>

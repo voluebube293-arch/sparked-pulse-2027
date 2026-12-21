@@ -8,6 +8,7 @@
     const examNumberInput = document.getElementById("examNumber");
     const rules = document.getElementById("confirmRules");
     const startButton = document.getElementById("beginExamButton");
+    const requestedExamId = new URLSearchParams(location.search).get("examId");
     const state = {
         activeAttempt: null,
         scheduledMode: false,
@@ -173,8 +174,12 @@
         if (!examinations.length) {
             const empty = document.createElement("p");
             empty.className = "scheduled-exam-empty";
-            empty.textContent = "No published examinations are assigned to your account.";
-            list.append(empty);
+            empty.textContent = "This examination is not available to your account. Return to your dashboard to choose an available examination.";
+            const back = document.createElement("a");
+            back.href = "instructions.html";
+            back.className = "button button-outline scheduled-exam-select";
+            back.textContent = "Back to available examinations";
+            list.append(empty, back);
             form.hidden = true;
             return;
         }
@@ -216,6 +221,10 @@
             select.addEventListener("click", () => selectExamination(exam, card, select));
             card.append(select);
             list.append(card);
+            if (exam.id === requestedExamId) {
+                select.hidden = true;
+                selectExamination(exam, card, select);
+            }
         });
     }
 
@@ -370,7 +379,20 @@
                 examNumberInput.required = true;
                 examNumberInput.maxLength = 32;
                 pinInput.maxLength = 16;
-                state.examinations = availability.examinations || [];
+                if (!requestedExamId) {
+                    location.replace("dashboard.html#exams");
+                    return;
+                }
+                state.examinations = (availability.examinations || []).filter((exam) => exam.id === requestedExamId);
+                const examination = state.examinations[0];
+                if (examination?.attemptStatus === "submitted") {
+                    location.replace(`submitted.html?examId=${encodeURIComponent(examination.id)}`);
+                    return;
+                }
+                if (examination && requestedExamId) {
+                    document.title = `${examination.name} | Examination Instructions | SparkEd Pulse™ 2027`;
+                    document.getElementById("placardExamName").textContent = examination.name.toUpperCase();
+                }
                 renderExaminations(state.examinations);
                 updateButton();
                 return;

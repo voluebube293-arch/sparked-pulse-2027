@@ -884,3 +884,8 @@ body.instructions-body { background: #f3f7fd; color: #10203a; }
         break-inside: avoid;
     }
 }
+/* Candidate portal navigation */
+.instructions-body .topbar-links { display: flex; align-items: center; gap: 18px; }
+.instructions-body .dashboard-back-link { color: #2563eb; font-size: .78rem; font-weight: 700; text-decoration: none; }
+.instructions-body .dashboard-back-link:hover { text-decoration: underline; }
+@media print { .instructions-body .topbar-links { display: none; } }

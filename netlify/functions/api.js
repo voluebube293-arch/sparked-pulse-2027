@@ -22,6 +22,7 @@ import {
 } from "./lib.js";
 import { handleAdmin } from "./admin-routes.js";
 import { handleCandidateResults } from "./result-routes.js";
+import { handlePortal } from "./portal-routes.js";
 import { handleResendWebhook } from "./email-webhook.js";
 
 const subjects = ["english", "biology", "chemistry", "physics"];
@@ -369,6 +370,37 @@ async function handleAuth(request, parts, admin, auth) {
         const user = await requireUser(request, admin);
         await admin.from("app_sessions").delete().eq("session_hash", user.sessionHash);
         return clearSessionCookies(json({ signedOut: true }));
+    }
+
+    if (action === "password") {
+        method(request, "PUT");
+        enforceSameOrigin(request);
+        requireCsrf(request);
+        const user = await requireUser(request, admin, "candidate");
+        await rateLimit(admin, request, "password-change", 5, 900);
+        const body = await readJson(request, 8 * 1024);
+        const currentPassword = requireText(body.currentPassword, "Current password", { min: 1, max: 128 });
+        const newPassword = requireText(body.newPassword, "New password", { min: 10, max: 128 });
+        if (newPassword !== body.confirmPassword) throw new HttpError(400, "The new passwords do not match.");
+        if (newPassword === currentPassword) throw new HttpError(400, "Choose a new password that is different from your current password.");
+        const { data: verified, error: verifyError } = await auth.auth.signInWithPassword({ email: user.email, password: currentPassword });
+        if (verifyError || verified.user?.id !== user.id) throw new HttpError(401, "Your current password is incorrect.");
+        const { error: updateError } = await admin.auth.admin.updateUserById(user.id, { password: newPassword });
+        if (updateError) throw new HttpError(400, "Unable to update your password. Try a different password.");
+        await admin.from("app_sessions").delete().eq("user_id", user.id).neq("session_hash", user.sessionHash);
+        await audit(admin, user.id, "candidate.password_changed", "profile", user.id);
+        return json({ updated: true });
+    }
+
+    if (action === "sessions") {
+        method(request, "DELETE");
+        enforceSameOrigin(request);
+        requireCsrf(request);
+        const user = await requireUser(request, admin, "candidate");
+        const { error } = await admin.from("app_sessions").delete().eq("user_id", user.id).neq("session_hash", user.sessionHash);
+        if (error) supabaseError(error, "Unable to sign out other sessions.");
+        await audit(admin, user.id, "candidate.sessions_revoked", "profile", user.id);
+        return json({ revoked: true });
     }
 
     if (action === "me") {
@@ -773,7 +805,7 @@ function secure(response) {
 
 export default async function handler(request) {
     try {
-        if (request.method === "OPTIONS") return secure(new Response(null, { status: 204, headers: { Allow: "GET,POST,PUT,OPTIONS" } }));
+        if (request.method === "OPTIONS") return secure(new Response(null, { status: 204, headers: { Allow: "GET,POST,PUT,DELETE,OPTIONS" } }));
         const parts = routeParts(request);
         const isWrite = !["GET", "HEAD", "OPTIONS"].includes(request.method.toUpperCase());
         if (isWrite && parts[0] !== "webhooks") enforceSameOrigin(request);
@@ -784,7 +816,10 @@ export default async function handler(request) {
         if (parts[0] === "webhooks" && parts[1] === "resend") response = await handleResendWebhook(request, admin);
         else if (parts[0] === "auth") response = await handleAuth(request, parts, admin, auth);
         else if (parts[0] === "exam") response = await handleExam(request, parts, admin);
-        else if (parts[0] === "results") {
+        else if (parts[0] === "portal") {
+            const user = await requireUser(request, admin, "candidate");
+            response = await handlePortal(request, parts, admin, user, { getCandidateExams });
+        } else if (parts[0] === "results") {
             const user = await requireUser(request, admin, "candidate");
             response = await handleCandidateResults(request, parts, admin, user);
         } else if (parts[0] === "admin") {
