@@ -1473,3 +1473,17 @@ body.exam-body { min-height: 100vh; background: #f1f5fb; color: #14213d; }
     font-size: .78rem;
     line-height: 1.6;
 }
+
+.exam-body.mock-exam-11 #examInstructionsDisclosure,
+.exam-body.mock-exam-11-english :is(
+    #passageInstruction,
+    #passageContent,
+    #subjectExamInstructions,
+    #questionInstruction,
+    #questionNumber,
+    #questionText,
+    .option-letter,
+    .option-text
+) {
+    font-weight: 700;
+}
