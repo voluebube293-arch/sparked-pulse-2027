@@ -119,6 +119,9 @@
     function renderQuestion() {
         const question = currentQuestion();
         if (!question) return;
+        const isMockExam11 = state.examination?.name === "SparkEd Pulse™ 2027 — Mock Examination 1.1";
+        document.body.classList.toggle("mock-exam-11", isMockExam11);
+        document.body.classList.toggle("mock-exam-11-english", isMockExam11 && question.subject === "english");
         setText("currentSubject", subjectNames[question.subject] || question.subject);
         setText("questionNumber", String(question.questionNumber || state.index + 1).padStart(2, "0"));
         setText("totalQuestions", state.questions.length);
